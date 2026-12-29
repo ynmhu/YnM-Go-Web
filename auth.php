@@ -34,89 +34,87 @@ function isLoggedIn() {
     return isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
 }
 
-// Bejelentkezés - Bot API használattal
+// Bejelentkezés - Bot API használattal (hagyományos felhasználónév/jelszó)
 function login($username, $password) {
     try {
         $result = callBotAPI('POST', '/auth', [
             'username' => $username,
             'password' => $password
         ]);
-
         if ($result && isset($result['success']) && $result['success'] === true) {
-            // ✅ Session adatok
-            $_SESSION['logged_in'] = true;
-            $_SESSION['username'] = $result['username'];
-            $_SESSION['role'] = $result['role'];
-            $_SESSION['user_id'] = $result['user_id'];
-            $_SESSION['login_time'] = time();
-
-            if (isset($result['token'])) {
-                $_SESSION['api_token'] = $result['token'];
-            }
-
-            // ✅ FONTOS: Effective role kiszámítása LOGIN-nál!
-            try {
-                // Lekérjük a channel users adatokat
-                $channelUsersData = callBotAPI('GET', '/channel-users');
-
-                // Effective role számítás
-                $effectiveRole = $result['role']; // kezdjük a globális role-lal
-                $userChannels = [];
-                $hasChannelAdmin = false;
-
-                $roleHierarchy = ['owner' => 5, 'admin' => 4, 'mod' => 3, 'vip' => 2, 'user' => 1];
-
-                if ($channelUsersData && isset($channelUsersData['channel_users'])) {
-                    foreach ($channelUsersData['channel_users'] as $cu) {
-                        if (($cu['nick'] ?? '') === $username) {
-                            $channel = $cu['channel'] ?? '';
-                            $channelRole = $cu['role'] ?? 'user';
-
-                            $userChannels[] = [
-                                'channel' => $channel,
-                                'role' => $channelRole
-                            ];
-
-                            if (($roleHierarchy[$channelRole] ?? 0) > ($roleHierarchy[$effectiveRole] ?? 0)) {
-                                $effectiveRole = $channelRole;
-                            }
-
-                            if ($channelRole === 'admin' || $channelRole === 'owner') {
-                                $hasChannelAdmin = true;
-                            }
-                        }
-                    }
-                }
-
-                // ✅ Mentsük session-be AZONNAL
-                $_SESSION['effective_role'] = $effectiveRole;
-                $_SESSION['channel_roles'] = $userChannels;
-                $_SESSION['has_channel_admin'] = $hasChannelAdmin;
-
-                error_log("Login - User: $username, Global: {$result['role']}, Effective: $effectiveRole");
-
-            } catch (Exception $e) {
-                error_log("Effective role calculation failed: " . $e->getMessage());
-                $_SESSION['effective_role'] = $result['role']; // fallback
-            }
-			//session_write_close();
-            return [
-                'success' => true,
-                'message' => 'Login successful'
-            ];
+            establishSessionFromBotResult($result);
+            return ['success' => true, 'message' => 'Login successful'];
         }
-
         return [
             'success' => false,
             'message' => $result['message'] ?? 'Invalid username or password'
         ];
-
     } catch (Exception $e) {
         error_log("Login error: " . $e->getMessage());
+        return ['success' => false, 'message' => 'Login error: ' . $e->getMessage()];
+    }
+}
+
+// OAuth belépés (YnM Auth / Authentik): a panel szerveroldalon, userinfo
+// ellenőrzése után hívja a loopback-only /auth/oauth endpointot.
+// Ha nincs ilyen bot user, success=false és a hagyományos login marad.
+function loginOAuth($username) {
+    try {
+        $result = callBotAPI('POST', '/auth/oauth', ['username' => $username]);
+        if ($result && isset($result['success']) && $result['success'] === true) {
+            establishSessionFromBotResult($result);
+            return ['success' => true, 'message' => 'OAuth login successful'];
+        }
         return [
             'success' => false,
-            'message' => 'Login error: ' . $e->getMessage()
+            'message' => $result['message'] ?? 'OAuth login failed'
         ];
+    } catch (Exception $e) {
+        error_log("OAuth login error: " . $e->getMessage());
+        return ['success' => false, 'message' => 'OAuth login error'];
+    }
+}
+
+// Közös session-felépítés sikeres Bot API auth válaszból (login + OAuth).
+function establishSessionFromBotResult($result) {
+    $_SESSION['logged_in'] = true;
+    $_SESSION['username'] = $result['username'];
+    $_SESSION['role'] = $result['role'];
+    $_SESSION['user_id'] = $result['user_id'];
+    $_SESSION['login_time'] = time();
+    if (isset($result['token'])) {
+        $_SESSION['api_token'] = $result['token'];
+    }
+    // Effective role kiszámítása LOGIN-nál
+    try {
+        $channelUsersData = callBotAPI('GET', '/channel-users');
+        $effectiveRole = $result['role'];
+        $userChannels = [];
+        $hasChannelAdmin = false;
+        $roleHierarchy = ['owner' => 5, 'admin' => 4, 'mod' => 3, 'vip' => 2, 'user' => 1];
+        if ($channelUsersData && isset($channelUsersData['channel_users'])) {
+            foreach ($channelUsersData['channel_users'] as $cu) {
+                // Kanonikus nick, case-insensitive (OAuth-nál a bevitt név kisbetűs is lehet)
+                if (strcasecmp((string)($cu['nick'] ?? ''), (string)$result['username']) === 0) {
+                    $channel = $cu['channel'] ?? '';
+                    $channelRole = $cu['role'] ?? 'user';
+                    $userChannels[] = ['channel' => $channel, 'role' => $channelRole];
+                    if (($roleHierarchy[$channelRole] ?? 0) > ($roleHierarchy[$effectiveRole] ?? 0)) {
+                        $effectiveRole = $channelRole;
+                    }
+                    if ($channelRole === 'admin' || $channelRole === 'owner') {
+                        $hasChannelAdmin = true;
+                    }
+                }
+            }
+        }
+        $_SESSION['effective_role'] = $effectiveRole;
+        $_SESSION['channel_roles'] = $userChannels;
+        $_SESSION['has_channel_admin'] = $hasChannelAdmin;
+        error_log("Login - User: {$result['username']}, Global: {$result['role']}, Effective: $effectiveRole");
+    } catch (Exception $e) {
+        error_log("Effective role calculation failed: " . $e->getMessage());
+        $_SESSION['effective_role'] = $result['role'];
     }
 }
 
@@ -345,7 +343,7 @@ function checkSessionTimeout() {
 
             // Web oldalon logout
             logout();
-            header('Location: index.php');
+            header('Location: /panel.php');
             exit;
         }
 

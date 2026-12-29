@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadStats();
     
     // Event listeners beállítása
-    setupEventListeners();
+    setupLogsEventListeners();
     
     // Auto-refresh (opcionális, 30 másodpercenként)
     setInterval(() => {
@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // ============================
 // EVENT LISTENERS
 // ============================
-function setupEventListeners() {
+function setupLogsEventListeners() {
     const actionFilter = document.getElementById('actionFilter');
     const userFilter = document.getElementById('userFilter');
     const limitFilter = document.getElementById('logLimit');
@@ -965,3 +965,9 @@ window.exportLogs = exportLogs;
 window.loadTodayLogs = loadTodayLogs; 
 window.deleteSelectedLogs = deleteSelectedLogs; 
 window.showCleanupModal = showCleanupModal; 
+// Loader init: a panel AJAX-szal tolti a tartalmat, DOMContentLoaded mar lefutott
+window.initLogsPage = function() {
+    loadLogs();
+    loadStats();
+    setupLogsEventListeners();
+};

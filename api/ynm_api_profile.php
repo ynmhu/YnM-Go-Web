@@ -74,7 +74,7 @@ case 'profile_update':
     }
     
     // Avatar mezőket KIHAGYJUK innen - azok külön endpointon mennek
-    $allowedFields = ['email', 'lang', 'mychar', 'welcome', 'website', 'discord_id', 'telegram_id', 'facebook'];
+    $allowedFields = ['email', 'lang', 'mychar', 'reply_mode', 'welcome', 'website', 'discord_id', 'telegram_id', 'facebook'];
     $updateData = [];
     
     foreach ($allowedFields as $field) {
@@ -83,6 +83,14 @@ case 'profile_update':
         }
     }
     
+    if (isset($updateData['reply_mode'])) {
+        $updateData['reply_mode'] = strtolower(trim($updateData['reply_mode']));
+        if (!in_array($updateData['reply_mode'], ['private', 'notice', 'channel'], true)) {
+            jsonResponse(['success' => false, 'error' => 'Invalid reply_mode: use private, notice or channel'], 400);
+            break;
+        }
+    }
+
     if (empty($updateData)) {
         jsonResponse(['success' => false, 'error' => 'No valid fields to update'], 400);
         break;
@@ -314,8 +322,9 @@ case 'profile_update_avatar':
             }
             
             // Bot API hívás - jelszó változtatás
-            $result = callBotAPI('POST', "/users/{$currentUser}/change-password", [
-                'current_password' => $currentPassword,
+            $result = callBotAPI('POST', '/user/password/change', [
+                'username' => $currentUser,
+                'old_password' => $currentPassword,
                 'new_password' => $newPassword
             ]);
             
@@ -341,17 +350,11 @@ case 'profile_update_avatar':
             
         // ✅ Ideiglenes jelszó generálás saját magának
         case 'profile_generate_password':
-            // Jelszó generálás (6 számjegyű)
-            $password = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            
-            // Bot API hívás - ideiglenes jelszó létrehozása
-            $result = callBotAPI('POST', '/passwords', [
+            // Ideiglenes jelszó generálása a bot API-val (a bot generálja)
+            $result = callBotAPI('POST', '/database/generate', [
                 'username' => $currentUser,
-                'password' => $password,
-                'expires_at' => date('Y-m-d H:i:s', strtotime('+30 minutes')),
                 'expires_in' => 30,
-                'max_uses' => 1,
-                'generated_by' => $currentUser
+                'max_uses' => 1
             ]);
             
             if ($result === null) {
@@ -367,7 +370,7 @@ case 'profile_update_avatar':
             
             jsonResponse([
                 'success' => true,
-                'password' => $password,
+                'password' => $result['password'] ?? null,
                 'expires_in' => 30,
                 'expires_at' => date('Y-m-d H:i:s', strtotime('+30 minutes')),
                 'max_uses' => 1

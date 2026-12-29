@@ -1,9 +1,9 @@
-<!DOCTYPE html>  
-   <title>Bot Dashboard - Teljes statisztika</title><br>
+<?php require_once __DIR__ . '/lang.php'; ?>
+<h2 class="mb-3"><?= htmlspecialchars(t('panel_dashboard'), ENT_QUOTES, 'UTF-8') ?></h2>
  
    
 
-    <button  id="refreshBtn" class="btn">🔄 Frissítés</button>
+    <button  id="refreshBtn" class="btn">🔄 <?= htmlspecialchars(t('panel_refresh'), ENT_QUOTES, 'UTF-8') ?></button>
 <span class="stat-value" id="botNetworkTraffic" hidden>-</span>          
 <span class="stat-value" id="botValue" hidden>-</span>          
 
@@ -15,7 +15,7 @@
         <div class="mb-3">
             <div class="card border-info h-350">
                 <div class="card-body p-3">
-                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">#️⃣</div>
+                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">#️⃣ <?= htmlspecialchars(t('panel_channels'), ENT_QUOTES, 'UTF-8') ?></div>
                     <div class="stat-row">
 
                         <span class="stat-value" id="botChannelsList">-</span>
@@ -28,7 +28,7 @@
         <div class="mb-3">
             <div class="stats-card card border-info h-350">
                 <div class="card-body p-3">
-                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">👥</div>
+                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">👥 <?= htmlspecialchars(t('panel_users'), ENT_QUOTES, 'UTF-8') ?></div>
 					                    <div class="stat-row">
                         <span class="text-primary fw-bold">Global Admins:</span>
                         <span class="json-value " id="botGlobalAdmins">-</span>
@@ -63,9 +63,9 @@
     <div class="col-12 col-md-4 col-lg-4 col-xl-4">
 <!-- 1. kártya -->
         <div class="mb-3">
-            <div class="card border-info h-350" style="min-width: 280px;">
+            <div class="card border-info h-350">
                 <div class="card-body p-3">
-                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">📡</div>
+                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">📡 <?= htmlspecialchars(t('panel_status_card'), ENT_QUOTES, 'UTF-8') ?></div>
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="text-info fw-bold">Status:</span>
                         <span class="text-success fw-bold" id="botStatus">-</span>
@@ -92,9 +92,9 @@
         </div>
         <!-- 2. kártya -->
         <div class="mb-3">
-            <div class="card border-info h-200" style="min-width: 280px;">
+            <div class="card border-info h-200">
                 <div class="card-body p-4">
-                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">🤖</div>
+                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">🤖 <?= htmlspecialchars(t('panel_bot_info'), ENT_QUOTES, 'UTF-8') ?></div>
 					<div class="d-flex justify-content-between align-items-center">
                         <span class="text-info fw-bold">NickName:</span>
                         <span class="text-primary fw-bold" id="botName">-</span>
@@ -136,9 +136,9 @@
 		
 		        <!-- 3. kártya -->
 		        <div class="mb-3">
-            <div class="card border-info h-350" style="min-width: 280px;">
+            <div class="card border-info h-350">
                 <div class="card-body p-3">
-                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">💻</div>
+                    <div class="card border-info shadow text-info p-2 my-card text-center mb-3">💻 <?= htmlspecialchars(t('panel_system'), ENT_QUOTES, 'UTF-8') ?></div>
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="text-info fw-bold">Process Memory:</span>
                         <span class="text-success fw-bold" id="botMemory">-</span>

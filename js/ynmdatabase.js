@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     loadPasswords();
     loadDatabaseStats();
     checkExpiredPasswords();
-    setupEventListeners();
+    setupDatabaseEventListeners();
     
     // Auto refresh every 30 seconds
     setInterval(() => {
@@ -172,14 +172,14 @@ async function deleteExpiredNow() {
             showNotification(result.error || 'Delete failed', 'error');
         }
     } catch (error) {
-        showNotification('Failed to delete old passwords', 'error');
+        showNotification('Failed to delete old passwords: ' + error.message, 'error');
     }
 }
 
 // =====================
 // EVENT LISTENERS
 // =====================
-function setupEventListeners() {
+function setupDatabaseEventListeners() {
     // Search
     const searchInput = document.getElementById('passwordSearch');
     if (searchInput) {
@@ -240,6 +240,8 @@ async function loadPasswords() {
                 if (deleteOldBtn && result.stats.expired_old > 0) {
                     deleteOldBtn.style.display = 'inline-block';
                     deleteOldBtn.textContent = `⚠️ Delete Old (${result.stats.expired_old})`;
+                } else if (deleteOldBtn) {
+                    deleteOldBtn.style.display = 'none';
                 }
             }
         } else {
@@ -464,7 +466,7 @@ async function deleteOldExpired() {
             showNotification(result.error || 'Delete failed', 'error');
         }
     } catch (error) {
-        showNotification('Failed to delete old passwords', 'error');
+        showNotification('Failed to delete old passwords: ' + error.message, 'error');
     }
 }
 
@@ -601,7 +603,7 @@ async function cleanupExpired() {
             showNotification(result.error || 'Cleanup failed', 'error');
         }
     } catch (error) {
-        showNotification('Failed to cleanup expired passwords', 'error');
+        showNotification('Failed to cleanup expired passwords: ' + error.message, 'error');
     }
 }
 
@@ -732,3 +734,11 @@ function refreshDatabase() {
     document.getElementById('statusFilter').value = '';
     showNotification('Database refreshed', 'info');
 }
+// Loader init: a panel AJAX-szal tolti a tartalmat, DOMContentLoaded mar lefutott
+window.initDatabasePage = async function() {
+    await loadCurrentUser();
+    loadPasswords();
+    loadDatabaseStats();
+    checkExpiredPasswords();
+    setupDatabaseEventListeners();
+};

@@ -197,7 +197,7 @@
         resetPasswordForm();
         closeConfirmPasswordModal();
         setTimeout(() => {
-          window.location.href = 'login.php?message=password_changed';
+          window.location.href = 'panel.php?message=password_changed';
         }, 3000);
       } else {
         showNotification(result.error || 'Failed to change password', 'error');
@@ -217,6 +217,7 @@
       email: document.getElementById('profileEmail').value,
       lang: document.getElementById('profileLang').value,
       mychar: document.getElementById('profileMyChar').value,
+      reply_mode: document.getElementById('profileReplyMode').value,
       welcome: document.getElementById('profileWelcome').value,
       website: document.getElementById('profileWebsite').value,
       discord_id: document.getElementById('profileDiscordID').value,
@@ -399,6 +400,7 @@
           profileEmail: user.email || '',
           profileLang: user.lang || 'En',
           profileMyChar: user.mychar || '!',
+          profileReplyMode: user.reply_mode || 'private',
           profileWelcome: user.welcome || '',
           profileWebsite: user.website || '',
           profileDiscordID: user.discord_id || '',

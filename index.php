@@ -1,321 +1,113 @@
 <?php
-// index.php
-session_start();
-require_once 'config.php';
-require_once 'auth.php';
-
-
-// DEBUG - session tartalom
-error_log('SESSION CONTENTS: ' . print_r($_SESSION, true));
-
-// alapértelmezések
-date_default_timezone_set('Europe/Bucharest');
-$page = $_GET['page'] ?? 'ynm';
-$username = $_SESSION['username'] ?? 'Guest';
-$globalRole = $_SESSION['role'] ?? 'user';
-$effectiveRole = $_SESSION['effective_role'] ?? $globalRole;
-$isLoggedIn = isset($_SESSION['username']) && $_SESSION['username'] !== 'Guest';
-
-// DEBUG
-error_log('isLoggedIn: ' . ($isLoggedIn ? 'TRUE' : 'FALSE'));
-error_log('username: ' . $username);
-error_log('SESSION at page load: ' . print_r($_SESSION, true));
-
-
-
-
-
-
-
-$page = $_GET['page'] ?? 'ynm';
-   $allowed_pages = ['ynm', 'users', 'channels', 'channel_users', 'database', 'logs', 'plugins', 'profile'];
-   
-   if (!in_array($page, $allowed_pages)) {
-       $page = 'ynm';
-   }
-   
-
-// Jogosultság ellenőrzés
-if (!canAccessPage($page)) {
-    $page = 'ynm';
-}
-
+// YnM-Go publikus főoldal (az admin panel: panel.php)
+require __DIR__ . '/inc/site.php';
+$s = bot_stats();
+$channels = bot_channels($s);
+// Bot Slave szekció: csak YnM-Go slave botok. A fő bot (YnM-Beta)
+// fent a saját kártyáján látszik, az összes bot listája uptime.ynm.hu.
+$uptimeBots = array_values(array_filter(uptime_bots(),
+    fn($b) => stripos((string)($b['bot_type'] ?? ''), 'slave') !== false));
+$uptimeOnline = count(array_filter($uptimeBots, fn($b) => !empty($b['online'])));
+site_header(t('home_title'), 'home');
 ?>
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-	<meta name="description" content="YnM-Go Admin Panel – kezelje a felhasználókat, csatornákat és beállításokat gyorsan és egyszerűen.">
-    <meta name="author" content="Markus">
-	<meta name="keywords" content="YnM-Go, Docker, Irc, Mirc, Ircd, GoLang, Markus, YnM, BoT, MircBot, IrcBot" />
-    <title>YnM-Go Admin Panel - <?= ucfirst($page) ?></title>
-	<meta name="title" content="YnM-Go Admin Panel" />
-	 <meta name="supported-color-schemes" content="light dark" />
-    <link rel="icon" type="image/png" sizes="16x16" href="dist/img/favicon-16x16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="dist/img/favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="dist/img/apple-touch-icon.png">
-    <link rel="manifest" href="dist/img/site.webmanifest">
-    <link rel="icon" sizes="192x192" href="dist/img/android-chrome-192x192.png">
-    <link rel="icon" sizes="512x512" href="dist/img/android-chrome-512x512.png">
-  <link href="dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="dist/css/all.min.css">
-  <link rel="stylesheet" href="dist/css/ynm-footer.css">
-    <link rel="stylesheet" href="dist/css/ynm-bal.css">
-	<link rel="stylesheet" href="dist/css/ynm-index.css">
-	<link rel="stylesheet" href="css/<?= $page ?>.css">
+<section class="hero">
+  <h1><?= t('hero_title') ?></h1>
+  <p class="lead"><?= e(t('hero_lead')) ?></p>
+  <a class="btn btn-primary" href="https://irc.ynm.hu" target="_blank" rel="noopener"><?= e(t('join_irc')) ?></a>
+  <a class="btn btn-ghost" href="<?= e(lang_url('/stats')) ?>"><?= e(t('stats_btn')) ?></a>
+  <a class="btn btn-ghost" href="<?= e(lang_url('/topmedia')) ?>"><?= e(t('topmedia_stats')) ?></a>
+  <a class="btn btn-ghost" href="#parancsok"><?= e(t('nav_commands')) ?></a>
+  <a class="btn btn-ghost" href="https://uptime.ynm.hu" target="_blank" rel="noopener">🤖 <?= e(t('uptime_btn')) ?><?php if ($uptimeBots): ?> · <?= $uptimeOnline ?>/<?= count($uptimeBots) ?> <?= e(t('bots_online')) ?><?php endif; ?></a>
+</section>
 
-<style>
-
-</style>
-</head>
-
-<body >
-  <!-- Sidebar -->
-  <nav id="layoutSidenav_nav" aria-label="sidebar">
-    <div class="sb-sidenav">
-      <div class="px-3 mb-3">
-    <a href="/" class="d-flex align-items-center text-decoration-none">
-      <img src="dist/img/favicon-32x32.png" alt="YnM-Go Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
-      <span class="nav-link-text fs-5 fw-semibold">YnM-Go</span>
-    </a>
+<section class="status-card" aria-label="<?= e(t('live_status')) ?>">
+  <div class="status-head">
+    <h2><?= e(t('live_status')) ?></h2>
+    <?= status_pill($s) ?>
+    <?php if ($s): ?><span class="muted"><?= e(t('updated')) ?>: <?= e(date('Y-m-d H:i:s')) ?></span><?php endif; ?>
   </div>
-      <div class="sb-sidenav-menu">
-        <ul class="nav flex-column">
-          <li class="nav-item">
-            <a href="#ynm" class="nav-link" data-page="ynm" data-title="YnM-Go Status">
-              <span class="sb-nav-link-icon"><i class="fa-solid fa-house"></i></span>
-              <span class="nav-link-text">YnM-Go Status</span>
-            </a>
-          </li>
-		  
-		  
-<li class="nav-item">
-    <div class="small text-muted px-3 sb-sidenav-menu-heading">Users & Channels</div>
-    
-    <?php if ($isLoggedIn): ?>
-		<a href="#ynmusers" class="nav-link" data-page="ynmusers" data-title="YnM Users">
-			<span class="sb-nav-link-icon">👥</span><span class="nav-link-text">Users</span></a>
-        
-		<a href="#ynmuserschannels" class="nav-link" data-page="ynmuserschannels" data-title="User Channels">
-            <span class="sb-nav-link-icon">👨‍💻</span><span class="nav-link-text">Users Access</span></a>
-        
-		<a href="#ynmchannels" class="nav-link" data-page="ynmchannels" data-title="Channels">
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels</span></a>
-		<a href="#ynmchannelstopic" class="nav-link" data-page="ynmchannelstopic" data-title="Channels Topic">
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels Topic</span></a>
-		<a href="#ynmchannelsmode" class="nav-link" data-page="ynmchannelsmode" data-title="Channels Mode">
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels Mods</span></a>
-		<a href="#ynmchannelsban" class="nav-link" data-page="ynmchannelsban" data-title="Channels Bans">
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels Bans</span></a>
-    
-    <?php else: ?>
-		<a href="#" class="nav-link disabled" title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">👥</span><span class="nav-link-text">Users (🔐)</span></a>
-       
-		<a href="#" class="nav-link disabled tooltip-wrapper" title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">👨‍💻</span><span class="nav-link-text">Users Access (🔐)</span></a>
-		<a href="#" class="nav-link disabled" title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels (🔐)</span></a>
-		<a href="#" class="nav-link disabled" title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels Topic(🔐)</span></a>
-		<a href="#" class="nav-link disabled" title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels Mods(🔐)</span></a>
-		<a href="#" class="nav-link disabled" title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text">Channels Bans(🔐)</span></a>
-    <?php endif; ?>
-</li>
-
-		  
-<li class="nav-item">
-    <div class="small text-muted px-3 sb-sidenav-menu-heading">Settings</div>
-    <?php if ($isLoggedIn): ?>
-        <a href="#ynmprofile" class="nav-link" data-page="ynmprofile" data-title="Profile">
-            <span class="sb-nav-link-icon">🪪</span>
-            <span class="nav-link-text">Profile</span>
-        </a>
-		
-		<a href="#ynmbotcontrol" class="nav-link" data-page="ynmbotcontrol" data-title="Bot Control">
-            <span class="sb-nav-link-icon">🤖</span>
-            <span class="nav-link-text">Bot Control</span>
-        </a>
-			
-        <a href="#ynmdatabase" class="nav-link" data-page="ynmdatabase" data-title="YnM-Go Database">
-            <span class="sb-nav-link-icon">🗃️</span>
-            <span class="nav-link-text">Database</span>
-        </a>
-		
-        <a href="#ynmlogs" class="nav-link" data-page="ynmlogs" data-title="YnM-Go Logs">
-            <span class="sb-nav-link-icon">📝</span>
-            <span class="nav-link-text">Logs</span>
-        </a>
-    <?php else: ?>
-		<a href="#" class="nav-link disabled"  title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">🪪</span><span class="nav-link-text">Profile (🔐)</span></a>
-
-		<a href="#" class="nav-link disabled"  title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">🪪</span><span class="nav-link-text">Bot Control (🔐)</span></a>		
-		
-		<a href="#" class="nav-link disabled"  title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">🗃️</span><span class="nav-link-text">Database (🔐)</span></a>
-			
-		<a href="#" class="nav-link disabled"  title="Login required 🔐" data-bs-title="Login Required  🔐" data-bs-toggle="tooltip" >
-			<span class="sb-nav-link-icon">📝</span> <span class="nav-link-text">Logs (🔐)</span></a>
-    
-	<?php endif; ?>
-</li>
-
-
-        </ul>
-      </div>
-    </div>
-  </nav>
-
-<!-- Sticky Topbar -->
-  <div class="topbar ">
-    <button id="sidebarToggle" class="btn btn-outline-secondary btn-sm" title="Toggle sidebar">
-      <i class="fa-solid fa-bars"></i>
-    </button>
-    <div class="ms-auto d-flex align-items-center gap-2">
-
-      <button id="fullscreenBtn" class="btn btn-outline-secondary btn-sm" title="Teljes képernyő">
-        <i id="fullscreenIcon" class="fa-solid fa-expand"></i>
-      </button>
-      
-      <div class="dropdown">
-        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" id="themeDropdown" data-bs-toggle="dropdown" aria-expanded="false" title="Téma">
-          <i id="themeIcon" class="fa-regular fa-circle-half-stroke"></i>
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="themeDropdown">
-          <li><button class="dropdown-item" data-theme="auto"><i class="fa-solid fa-circle-half-stroke me-2"></i>Auto</button></li>
-          <li><button class="dropdown-item" data-theme="light"><i class="fa-solid fa-sun me-2"></i>Világos</button></li>
-          <li><button class="dropdown-item" data-theme="dark"><i class="fa-solid fa-moon me-2"></i>Sötét</button></li>
-        </ul>
-      </div>
-
-      <?php if ($isLoggedIn): ?>
-          <!-- Ha be vagy jelentkezve: User dropdown -->
-          <div class="dropdown user-dropdown" id="userDropdownMenu" style="display: block;">
-              <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" id="userDropdownBtn">
-                  <?= htmlspecialchars($username) ?>
-                  <span class="badge badge-<?= strtolower($effectiveRole) ?> ms-1"><?= strtoupper($effectiveRole) ?></span>
-              </button>
-              <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item" href="#settings" data-page="settings"><i class="fas fa-cog me-2"></i>Settings</a></li>
-                  <li><hr class="dropdown-divider"></li>
-                  <li><a class="dropdown-item" href="#" onclick="logout(); return false;"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
-              </ul>
-          </div>
-      <?php else: ?>
-          <!-- Ha Guest vagy: Login gomb -->
-          <button class="btn btn-primary login-btn" id="loginButton" data-bs-toggle="modal" data-bs-target="#staticBackdrop" style="display: inline-block;">
-              <i class="fas fa-sign-in-alt me-1"></i>Login
-          </button>
-      <?php endif; ?>
-      
-    </div>
+  <?php if ($s): ?>
+  <div class="stats">
+    <div class="stat"><div class="k"><?= e(t('nick')) ?></div><div class="v"><?= e($s['nick'] ?? '-') ?></div></div>
+    <div class="stat"><div class="k"><?= e(t('uptime')) ?></div><div class="v"><?= e($s['bot_uptime'] ?? '-') ?></div></div>
+    <div class="stat"><div class="k"><?= e(t('channels')) ?></div><div class="v"><?= count($channels) ?></div></div>
+    <div class="stat"><div class="k"><?= e(t('users')) ?></div><div class="v"><?= e($s['total_users'] ?? '-') ?></div></div>
+    <div class="stat"><div class="k"><?= e(t('cpu')) ?></div><div class="v"><?= isset($s['cpu_percent']) ? e(number_format((float)$s['cpu_percent'], 1)) . '%' : '-' ?></div></div>
+    <div class="stat"><div class="k"><?= e(t('version')) ?></div><div class="v"><?= e($s['version'] ?? '-') ?></div></div>
   </div>
-  
-  
-  <!-- Main content -->
-  <div id="layoutSidenav_content">
-    <main class="page-content container-fluid" id="mainContent">
-      <div class="spinner-border text-primary" role="status" id="initialSpinner">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-    </main>
+  <?php if ($channels): ?>
+  <p class="muted" style="margin:18px 0 0"><?= e(t('present_in')) ?></p>
+  <div class="channels">
+    <?php foreach ($channels as $c): ?><span class="chan"><?= e($c) ?></span><?php endforeach; ?>
   </div>
+  <?php endif; ?>
+  <?php else: ?>
+  <p class="muted"><?= sprintf(t('offline_msg'), e(lang_url('/monitor'))) ?></p>
+  <?php endif; ?>
+</section>
 
 
-
-      <!-- Footer -->
-
-
-  <footer id="ynmFooter">
-    <div class="container-fluid d-flex justify-content-between">
-
-        <div class="footer-left">
-
-            <p class="footer-small">Made with ❤️ for IRC community</p>
-        </div>
-        <div class="footer-center">
-            <p>&copy; 2012 - <?= date('Y') ?> YnM-Go - Admin Panel v2.3</p>
-        </div>
-        <div class="footer-right">
-            <span class="footer-status"><a href="https://ynm.hu" data-page="YnM"  data-title="YnM"  target="_blank"rel="noopener noreferrer">YnM</a></span>
-        </div>
-    </div>
-  </footer>
-
-	<!-- Modal -->
-  <div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="staticBackdropLabel">🔐 YnM Admin - Secure Authentication</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      
-      <div class="modal-body">
-        <div class="login-container">      
-          <form id="loginForm">
-            <div class="mb-3">
-              <label for="username" class="form-label">
-                <i class="fas fa-user me-2"></i>Username
-              </label>
-              <input type="text" class="form-control" id="username" name="username" required autocomplete="username" placeholder="Enter your username">
-            </div>
-            
-            <div class="mb-4">
-              <label for="password" class="form-label">
-                <i class="fas fa-key me-2"></i>Dynamic Password
-              </label>
-              <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password" placeholder="Enter your generated password">
-            </div>
-            
-            <div id="loginResult" class="alert alert-dismissible fade" style="display: none;"></div>
-          </form>
-          
-          <div class="alert alert-info mt-4">
-            <div class="d-flex align-items-start">
-              <i class="fas fa-mobile-alt me-3 mt-1"></i>
-              <div>
-                <h6 class="alert-heading mb-2"><i class="fas fa-info-circle me-1"></i> How to get password:</h6>
-                <ol class="mb-0 ps-3" style="font-size: 0.9rem;">
-                  <li class="mb-1">Type <code>!web</code> in the IRC channel</li>
-                  <li class="mb-1">Check your private messages from the bot</li>
-                  <li>Use the generated one-time password here</li>
-                </ol>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-          <i class="fas fa-times me-1"></i>Cancel
-        </button>
-        <button type="submit" form="loginForm" class="btn btn-primary">
-          <i class="fas fa-sign-in-alt me-1"></i>Login
-        </button>
-      </div>
-    </div>
+<section class="status-card uptime-card" aria-label="<?= e(t('uptime_h')) ?>">
+  <div class="status-head">
+    <h2>🤖 <?= e(t('uptime_h')) ?></h2>
+    <?php if ($uptimeBots): ?><span class="pill pill-on"><span class="dot"></span><?= $uptimeOnline ?>/<?= count($uptimeBots) ?> <?= e(t('bots_online')) ?></span><?php endif; ?>
+    <a class="btn btn-ghost" href="https://uptime.ynm.hu" target="_blank" rel="noopener"><?= e(t('uptime_open')) ?> ↗</a>
   </div>
+  <p class="muted"><?= e(t('uptime_sub')) ?></p>
+  <?php if ($uptimeBots): ?>
+  <div class="uptime-list">
+    <?php foreach (array_slice($uptimeBots, 0, 6) as $i => $b): ?>
+    <div class="uptime-row">
+      <span class="uptime-rank"><?= $i + 1 ?>.</span>
+      <span class="dot <?= !empty($b['online']) ? 'dot-on' : 'dot-off' ?>"></span>
+      <strong><?= e($b['nick']) ?></strong>
+      <span class="muted"><?= e($b['bot_type'] ?? '') ?></span>
+      <span class="uptime-time"><?= e(fmt_uptime_seconds($b['uptime_seconds'] ?? 0)) ?></span>
+      <span class="muted uptime-server"><?= e($b['irc_server'] ?? '') ?></span>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <?php else: ?>
+  <p class="muted"><?= e(t('uptime_none')) ?> <a href="https://uptime.ynm.hu" target="_blank" rel="noopener">uptime.ynm.hu</a></p>
+  <?php endif; ?>
+</section>
+
+<h2 class="section"><?= e(t('what_can')) ?></h2>
+<p class="section-sub"><?= e(t('what_can_sub')) ?></p>
+<div class="grid">
+  <div class="card"><span class="ico">🎬</span><h3><?= e(t('card_media_t')) ?></h3><p><?= e(t('card_media_d')) ?></p></div>
+  <div class="card"><span class="ico">📰</span><h3><?= e(t('card_forum_t')) ?></h3><p><?= t('card_forum_d') ?></p></div>
+  <div class="card"><span class="ico">🛡️</span><h3><?= e(t('card_smart_t')) ?></h3><p><?= e(t('card_smart_d')) ?></p></div>
+  <div class="card"><span class="ico">🧠</span><h3><?= e(t('card_quiz_t')) ?></h3><p><?= sprintf(t('card_quiz_d'), e(lang_url('/stats')), e(lang_url('/topmedia'))) ?></p></div>
+  <div class="card"><span class="ico">🤖</span><h3><?= e(t('card_ai_t')) ?></h3><p><?= e(t('card_ai_d')) ?></p></div>
+  <div class="card"><span class="ico">🌉</span><h3><?= e(t('card_bridge_t')) ?></h3><p><?= e(t('card_bridge_d')) ?></p></div>
 </div>
 
-<script src="dist/js/popper.min.js"></script>
-<script src="dist/js/bootstrap.bundle.min.js"></script>
-<script src="dist/js/ynm-full-b-w.js"></script>
-<script src="dist/js/ynm-login.js"></script>
+<h2 class="section" id="parancsok"><?= e(t('commands_h')) ?></h2>
+<p class="section-sub"><?= t('commands_sub') ?></p>
+<div class="table-wrap"><table>
+  <thead><tr><th><?= e(t('cmd_col')) ?></th><th><?= e(t('what_col')) ?></th></tr></thead>
+  <tbody>
+    <tr><td><span class="cmd">!help</span></td><td><?= t('cmd_help') ?></td></tr>
+    <tr><td><span class="cmd">!info &lt;cím&gt;</span></td><td><?= t('cmd_info') ?></td></tr>
+    <tr><td><span class="cmd">!film</span></td><td><?= t('cmd_film') ?></td></tr>
+    <tr><td><span class="cmd">!kell &lt;cím&gt; &lt;év&gt;</span></td><td><?= t('cmd_kell') ?></td></tr>
+    <tr><td><span class="cmd">!hirek &lt;téma&gt;</span></td><td><?= t('cmd_hirek') ?></td></tr>
+    <tr><td><span class="cmd">!seen &lt;nick&gt;</span></td><td><?= t('cmd_seen') ?></td></tr>
+    <tr><td><span class="cmd">!xp</span> / <span class="cmd">!xptop</span></td><td><?= t('cmd_xp') ?></td></tr>
+    <tr><td><span class="cmd">!nevnap</span></td><td><?= t('cmd_nevnap') ?></td></tr>
+    <tr><td><span class="cmd">!ping</span> / <span class="cmd">!uptime</span></td><td><?= t('cmd_ping') ?></td></tr>
+  </tbody>
+</table></div>
 
-<script src="dist/js/ynm-loader.js"></script>
-<script src="dist/js/ynm-oldal.js"></script>
-<script src="js/main.js"></script>
-<script src="dist/js/chart.js"></script>
-<script src="js/<?= $page ?>.js"></script>
-<script src="dist/js/ynm-mob-link-log.js"></script>
-
-
-</body>
-</html>
+<h2 class="section"><?= e(t('community_h')) ?></h2>
+<p class="section-sub"><?= e(t('community_sub')) ?></p>
+<div class="grid">
+  <div class="card"><h3><a href="https://irc.ynm.hu" target="_blank" rel="noopener">IRC</a></h3><p><?= e(t('comm_irc_d')) ?></p></div>
+  <div class="card"><h3><a href="https://forum.ynm.hu" target="_blank" rel="noopener"><?= e(t('nav_forum')) ?></a></h3><p><?= e(t('comm_forum_d')) ?></p></div>
+  <div class="card"><h3><a href="https://git.ynm.hu" target="_blank" rel="noopener">Git</a></h3><p><?= e(t('comm_git_d')) ?></p></div>
+  <div class="card"><h3><a href="<?= e(lang_url('/stats')) ?>"><?= e(t('nav_stats')) ?></a></h3><p><?= e(t('comm_stats_d')) ?></p></div>
+  <div class="card"><h3><a href="<?= e(lang_url('/panel.php')) ?>"><?= e(t('admin_panel')) ?></a></h3><p><?= e(t('comm_panel_d')) ?></p></div>
+  <div class="card"><h3><a href="https://uptime.ynm.hu" target="_blank" rel="noopener">⏱️ <?= e(t('nav_uptime')) ?></a></h3><p><?= e(t('comm_uptime_d')) ?></p></div>
+</div>
+<?php site_footer(); ?>

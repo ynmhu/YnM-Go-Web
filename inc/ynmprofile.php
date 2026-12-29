@@ -1,6 +1,6 @@
 <?php
-session_start();
-
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../auth.php';
 if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
     // ÜRES VÁLASZ - SEMMIT SEM KÜLDÜNK VISSZA
     echo '';
@@ -64,6 +64,16 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
 			</select>
 			<small class="form-text">The character used for bot commands (e.g., !help)</small>
 		</div>
+
+    <div class="form-group">
+        <label for="profileReplyMode">Bot Reply Mode:</label>
+        <select id="profileReplyMode" name="reply_mode">
+            <option value="private">Private message (default)</option>
+            <option value="notice">Notice</option>
+            <option value="channel">Channel message</option>
+        </select>
+        <small class="form-text">How the bot answers your commands, on the main bot and on slave bots (!replymode private|notice|channel)</small>
+    </div>
     
     <!-- ✅ ÚJ MEZŐK -->
     <div class="form-group">

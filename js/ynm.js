@@ -285,6 +285,28 @@ async function loadBotStats(source = 'auto') {
   }
 }
 
+
+// Go duration ("660h51m0s") vagy "27d 12h" formátum emberi bontásban:
+// years/months/weeks/days/hours/minutes, pl. "27d 12h 51m", "1y 2mo 3w 4d".
+function formatUptimeHuman(str) {
+    if (!str || str === 'N/A') return str || 'N/A';
+    let total = 0, matched = false;
+    const re = /(\d+(?:\.\d+)?)(y|mo|w|d|h|m|s)/g;
+    const mult = { y: 365*86400, mo: 30*86400, w: 7*86400, d: 86400, h: 3600, m: 60, s: 1 };
+    let m;
+    while ((m = re.exec(str)) !== null) { total += parseFloat(m[1]) * mult[m[2]]; matched = true; }
+    if (!matched) return str;
+    total = Math.floor(total);
+    if (total < 1) return '0s';
+    const units = [['y',365*86400],['mo',30*86400],['w',7*86400],['d',86400],['h',3600],['m',60],['s',1]];
+    const parts = [];
+    for (const [name, secs] of units) {
+        if (total >= secs) { parts.push(Math.floor(total/secs) + name); total %= secs; }
+        if (parts.length === 4) break;
+    }
+    return parts.join(' ');
+}
+
 function updateAllBotStats(stats) {
     if (!botStatsDomReady()) {
         console.error('❌ Required DOM elements not ready!');
@@ -306,10 +328,10 @@ function updateAllBotStats(stats) {
         statusEl.className = 'status offline';
     }
 
-    document.getElementById('botUptime').textContent = stats.bot_uptime || 'N/A';
-    document.getElementById('botMaxUptime').textContent = stats.bot_max_uptime || 'N/A';
-    document.getElementById('serverUptime').textContent = stats.server_uptime || 'N/A';
-    document.getElementById('botMaxConnectTime').textContent = stats.bot_max_connect_time || 'N/A';
+    document.getElementById('botUptime').textContent = formatUptimeHuman(stats.bot_uptime);
+    document.getElementById('botMaxUptime').textContent = formatUptimeHuman(stats.bot_max_uptime);
+    document.getElementById('serverUptime').textContent = formatUptimeHuman(stats.server_uptime);
+    document.getElementById('botMaxConnectTime').textContent = formatUptimeHuman(stats.bot_max_connect_time);
 
     document.getElementById('botMemory').textContent =
         (stats.process_memory_mb != null) ? `${Number(stats.process_memory_mb).toFixed(1)} MB` : 'N/A';

@@ -1,7 +1,8 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../auth.php';
 
-function hasRole($requiredRole) {
+function hasRoleLocal($requiredRole) {
     // Ellenőrizd, hogy be van-e jelentkezve
     if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
         return false;
@@ -60,7 +61,8 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
     <th>Nick</th>
     <th>Email</th>
     <th>Role</th>
-    <th>Hostmask</th>
+    <th>IRC Hostmask</th>
+    <th>📱 WhatsApp</th>
     <th>Lang</th>
     <th>MyChar</th>
     <th>Actions</th>
@@ -105,9 +107,27 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
           </select>
         </div>
         <div class="form-group">
-          <label>Hostmask</label>
+          <label>IRC Hostmask</label>
           <input type="text" id="editHostmask" name="hostmask" autocomplete="off">
         </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>📱 WhatsApp telefonszám (csak admin/owner)</label>
+          <input type="tel" id="editWhatsappPhone" name="whatsapp_phone"
+                 placeholder="+407... (üres = nincs kötés / kötés törlése)" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>WhatsApp hostmask</label>
+          <input type="text" id="editWhatsappHostmask" disabled autocomplete="off">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Csatorna jogok</label>
+        <input type="text" id="editChannelRoles" disabled autocomplete="off"
+               placeholder="Nincs csatorna jog (szerkesztés: Felhasználók csatornái oldal)">
       </div>
       
       <div class="form-row">
@@ -214,9 +234,15 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
             
             <div class="form-row">
                 <div class="form-group">
-                    <label for="newHostmask">Hostmask: *</label>
-                    <input type="text" id="newHostmask" name="hostmask" required 
-                           placeholder="*!*@host.domain" autocomplete="off">
+                    <label for="newHostmask">IRC Hostmask:</label>
+                    <input type="text" id="newHostmask" name="hostmask"
+                           placeholder="*!*@host.domain (WhatsApp számnál elhagyható)" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="newWhatsappPhone">📱 WhatsApp telefonszám (csak admin/owner):</label>
+                    <input type="tel" id="newWhatsappPhone" name="whatsapp_phone"
+                           placeholder="+407..." autocomplete="off">
                 </div>
                 
                 <div class="form-group">
@@ -225,10 +251,10 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
                         <option value="user">User</option>
                         <option value="vip">VIP</option>
                         <option value="mod">Moderator</option>
-                        <?php if (hasRole('admin')): ?>
+                        <?php if (hasRoleLocal('admin')): ?>
                         <option value="admin">Admin</option>
                         <?php endif; ?>
-                        <?php if (hasRole('owner')): ?>
+                        <?php if (hasRoleLocal('owner')): ?>
                         <option value="owner">owner</option>
                         <?php endif; ?>
                     </select>

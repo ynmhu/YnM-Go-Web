@@ -1,7 +1,5 @@
 <?php
 // api/ynm_api_bot_control.php
-error_log('BOT CONTROL api_token exists? ' . (isset($_SESSION['api_token']) ? 'YES' : 'NO'));
-error_log('BOT CONTROL api_token value: ' . ($_SESSION['api_token'] ?? 'NULL'));
 // Csak owner szerepkör használhatja
 if ($_SESSION['role'] !== 'owner') {
     error_log("Access denied - not owner");

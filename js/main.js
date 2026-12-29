@@ -192,24 +192,45 @@ async function apiCall(action, data = {}, method = 'POST') {
 // =====================
 function openModal(modalId) {
     const modal = document.getElementById(modalId);
-    if (modal) {
-        modal.style.display = 'block';
-    }
+    if (modal && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+    else if (modal) modal.style.display = 'block';
 }
 
 function closeModal(modalId) {
     const modal = document.getElementById(modalId);
-    if (modal) {
-        modal.style.display = 'none';
-    }
+    if (modal) hideModalProperly(modal);
 }
 
-// Kattintás modal-on kívül = bezárás
-window.onclick = function(event) {
-    if (event.target.classList.contains('modal')) {
-        event.target.style.display = 'none';
+// Kattintas modal-on kivul = rendes Bootstrap bezaras.
+// Korabban csak display:none volt, a backdrop bent maradt es minden eltunt.
+window.addEventListener('click', function(event) {
+    if (event.target.classList && event.target.classList.contains('modal')) {
+        hideModalProperly(event.target);
     }
+});
+function hideModalProperly(modal) {
+    if (window.bootstrap && bootstrap.Modal) {
+        var inst = bootstrap.Modal.getInstance(modal);
+        if (inst) { inst.hide(); return; }
+    }
+    modal.classList.remove('show');
+    modal.style.display = 'none';
+    document.querySelectorAll('.modal-backdrop').forEach(function(b){ b.remove(); });
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('padding-right');
 }
+// Biztonsagi halo: ha modal zaras utan backdrop maradna bent, takaritsuk el
+document.addEventListener('hidden.bs.modal', function() {
+    setTimeout(function() {
+        if (!document.querySelector('.modal.show')) {
+            document.querySelectorAll('.modal-backdrop').forEach(function(b){ b.remove(); });
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+        }
+    }, 60);
+});
 
 // =====================
 // TABLE HELPERS
@@ -509,16 +530,30 @@ document.addEventListener('DOMContentLoaded', function() {
     console.error('User placeholder init error:', err);
   }
 
+  // --- URL üzenet (pl. jelszócsere után) ---
+  try {
+    const urlMsg = new URLSearchParams(window.location.search).get('message');
+    if (urlMsg === 'password_changed') {
+      showNotification('✅ Password changed successfully! Please log in with your new password.', 'success', 6000);
+      const loginBtn2 = document.getElementById('loginButton');
+      const modalEl2 = document.getElementById('staticBackdrop');
+      if (loginBtn2 && modalEl2 && window.bootstrap) {
+        bootstrap.Modal.getOrCreateInstance(modalEl2).show();
+      }
+      history.replaceState(null, '', window.location.pathname);
+    }
+  } catch (err) { console.error('URL message error:', err); }
+
   // --- Eddigi logikád folytatása ---
   // ✅ JAVÍTVA: Első session check (ha nem login oldal)
-  if (!window.location.pathname.includes('login.php')) {
+  if (!window.location.pathname.includes('panel.php')) {
       checkSession();
   }
 
   document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
-          const modals = document.querySelectorAll('.modal');
-          modals.forEach(modal => modal.style.display = 'none');
+          const modals = document.querySelectorAll('.modal.show');
+          modals.forEach(modal => hideModalProperly(modal));
       }
   });
 });

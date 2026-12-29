@@ -4,7 +4,7 @@ ini_set('display_errors', 0); // API-n NE!
 ini_set('display_startup_errors', 0);
 error_reporting(E_ALL);
 
-session_start();
+// session_start az auth.php-ban történik (YNM_ADMIN_SESSION), itt nem indítjuk el előbb
 
 require_once '../config.php';
 require_once '../auth.php';
@@ -115,6 +115,13 @@ switch ($action) {
 		include 'ynm_api_channels_mode.php';
 		break;	
 		
+	// ===== CHANNELS BANS =====
+	case 'channels_bans':
+	case 'channels_ban_remove':
+		requirePageAccess('channels');
+		include 'ynm_api_channels_ban.php';
+		break;
+		
 	// ===== CHANNELS TOPIC =====
 	case 'channels_topic':
 	case 'channels_topic_update':
@@ -140,7 +147,7 @@ switch ($action) {
     case 'bot_reconnect':
     case 'bot_reload':
         requireAuth();
-        if ($_SESSION['role'] !== 'owner') {
+        if (strtolower($_SESSION['role'] ?? '') !== 'owner') {
             jsonResponse(['success' => false, 'error' => 'Only owners can control the bot'], 403);
         }
         $_POST['command'] = str_replace('bot_', '', $action);

@@ -1,8 +1,9 @@
 <?php
 //inc/ynmchannelstopic.php
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../auth.php';
 
-function hasRole($requiredRole) {
+function hasRoleLocal($requiredRole) {
     if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
         return false;
     }
@@ -51,12 +52,12 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
     </table>
 </div>
 
-<?php if (hasRole('vip')): ?>
+<?php if (hasRoleLocal('vip')): ?>
   <button id="showClearTopicBtn" class="btn btn-warning">🗑️ Clear Topic</button>
 <?php endif; ?>
 
 <!-- Clear Topic Modal -->
-<?php if (hasRole('vip')): ?>
+<?php if (hasRoleLocal('vip')): ?>
 <div id="clearTopicModal" class="modal">
     <div class="modal-content modal-content-wide">
         <span class="close" onclick="closeModal('clearTopicModal')">&times;</span>
@@ -78,7 +79,7 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
 <?php endif; ?>
 
 
-<?php if (hasRole('vip')): ?>
+<?php if (hasRoleLocal('vip')): ?>
 <div id="editTopicModal" class="modal" aria-hidden="true">
   <div class="modal-content">
     <span class="close" onclick="closeModal('editTopicModal')">&times;</span>

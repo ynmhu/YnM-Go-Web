@@ -1,171 +1,54 @@
-<div class="page-header">
-    <h2>🔌 Plugin Management</h2>
-    <button class="btn btn-primary" onclick="showAddPluginModal()">➕ Install Plugin</button>
-</div>
+<?php
+// inc/ynmplugins.php - Plugin ki/be kapcsolás (admin/owner)
+declare(strict_types=1);
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../auth.php';
 
-<!-- Coming Soon Notice -->
-<div class="coming-soon-notice">
-    <div class="notice-icon">🚧</div>
-    <h3>Plugin System - Coming Soon</h3>
-    <p>The plugin management system is currently under development. This feature will allow you to:</p>
-    
-    <ul class="features-list">
-        <li>Install and manage bot plugins</li>
-        <li>Enable/disable plugins dynamically</li>
-        <li>Configure plugin settings</li>
-        <li>Update plugins automatically</li>
-        <li>View plugin statistics and logs</li>
-    </ul>
-    
-    <p style="margin-top: 20px; color: #666;">
-        Stay tuned for future updates!
-    </p>
-</div>
+$role = strtolower($_SESSION['role'] ?? '');
+if (!in_array($role, ['admin', 'owner'], true)) {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Access denied. Plugin kapcsoláshoz admin vagy owner jog kell.";
+    exit;
+}
 
-<!-- Planned Features -->
-<div class="dashboard-section">
-    <h3>📋 Planned Features</h3>
-    
-    <div class="feature-grid">
-        <div class="feature-card">
-            <div class="feature-icon">📦</div>
-            <h4>Plugin Repository</h4>
-            <p>Browse and install plugins from a centralized repository</p>
-        </div>
-        
-        <div class="feature-card">
-            <div class="feature-icon">⚙️</div>
-            <h4>Configuration Manager</h4>
-            <p>Easy-to-use interface for plugin configuration</p>
-        </div>
-        
-        <div class="feature-card">
-            <div class="feature-icon">🔄</div>
-            <h4>Auto Updates</h4>
-            <p>Automatic plugin updates with version control</p>
-        </div>
-        
-        <div class="feature-card">
-            <div class="feature-icon">📊</div>
-            <h4>Statistics & Analytics</h4>
-            <p>Track plugin usage and performance metrics</p>
-        </div>
-        
-        <div class="feature-card">
-            <div class="feature-icon">🔒</div>
-            <h4>Security Scanning</h4>
-            <p>Automatic security checks for installed plugins</p>
-        </div>
-        
-        <div class="feature-card">
-            <div class="feature-icon">🧩</div>
-            <h4>API Integration</h4>
-            <p>Easy integration with external services</p>
-        </div>
-    </div>
-</div>
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $input = json_decode(file_get_contents('php://input'), true) ?: [];
+    $name = $input['name'] ?? '';
+    $enabled = !empty($input['enabled']);
+    $result = callBotAPI('POST', '/plugins', ['name' => $name, 'enabled' => $enabled]);
+    jsonResponse($result ?: ['success' => false, 'error' => 'Bot API nem elérhető']);
+}
 
-<!-- Contact Info -->
-<div class="dashboard-section">
-    <h3>💡 Suggestions?</h3>
-    <p>If you have any suggestions for the plugin system or would like to contribute, please contact the development team.</p>
-    
-    <div style="margin-top: 15px;">
-        <button class="btn btn-info" onclick="alert('Contact: admin@ynm.hu')">📧 Contact Us</button>
-    </div>
-</div>
-
+$result = callBotAPI('GET', '/plugins');
+$plugins = $result['plugins'] ?? [];
+?>
+<div class="page-header"><h2>🔌 Pluginok ki/be kapcsolása</h2></div>
+<p class="text-muted">Kapcsolás a configba mentődik, érvénybe <b>bot újraindítás</b> után lép (!restart vagy Bot Control). Védett plugin webről nem kapcsolható ki.</p>
+<div id="pluginMsg"></div>
 <style>
-.coming-soon-notice {
-    background: linear-gradient(135deg, #667eea, #764ba2);
-    color: white;
-    border-radius: 15px;
-    padding: 50px;
-    text-align: center;
-    margin-bottom: 30px;
-    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
-}
-
-.notice-icon {
-    font-size: 5rem;
-    margin-bottom: 20px;
-}
-
-.coming-soon-notice h3 {
-    font-size: 2rem;
-    margin-bottom: 20px;
-}
-
-.coming-soon-notice p {
-    font-size: 1.1rem;
-    opacity: 0.9;
-}
-
-.coming-soon-notice .features-list {
-    text-align: left;
-    max-width: 600px;
-    margin: 20px auto;
-    background: rgba(255, 255, 255, 0.1);
-    padding: 20px 40px;
-    border-radius: 10px;
-}
-
-.coming-soon-notice .features-list li {
-    margin: 10px 0;
-    font-size: 1rem;
-}
-
-.feature-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 20px;
-}
-
-.feature-card {
-    background: #f8f9fa;
-    border-radius: 12px;
-    padding: 25px;
-    text-align: center;
-    transition: all 0.3s ease;
-}
-
-.feature-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-}
-
-.feature-icon {
-    font-size: 3rem;
-    margin-bottom: 15px;
-}
-
-.feature-card h4 {
-    color: #333;
-    margin-bottom: 10px;
-    font-size: 1.2rem;
-}
-
-.feature-card p {
-    color: #666;
-    font-size: 0.95rem;
-    line-height: 1.5;
-}
-
-@media (max-width: 768px) {
-    .coming-soon-notice {
-        padding: 30px 20px;
-    }
-    
-    .notice-icon {
-        font-size: 3rem;
-    }
-    
-    .coming-soon-notice h3 {
-        font-size: 1.5rem;
-    }
-    
-    .feature-grid {
-        grid-template-columns: 1fr;
-    }
-}
+.ynm-plugin-card{border:2px solid #6c757d;border-radius:.5rem;padding:.6rem .8rem}
+.ynm-plugin-on{border-color:#198754;background:rgba(25,135,84,.14)}
+.ynm-plugin-off{border-color:#dc3545;background:rgba(220,53,69,.12)}
+.ynm-plugin-card .form-check-input{width:3em;height:1.6em;cursor:pointer}
+.ynm-plugin-on .form-check-input{background-color:#198754;border-color:#198754}
+.ynm-plugin-off .form-check-input{background-color:#dc3545;border-color:#dc3545}
+.ynm-plugin-name{font-weight:600;word-break:break-all}
+@media (max-width:576px){.ynm-plugin-card{padding:.8rem}.ynm-plugin-badge{font-size:.95rem}}
 </style>
+<div class="row">
+<?php foreach ($plugins as $p): $n = htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?>
+  <div class="col-md-4 col-sm-6 mb-2">
+    <div class="ynm-plugin-card <?= !empty($p['enabled']) ? 'ynm-plugin-on' : 'ynm-plugin-off' ?> d-flex justify-content-between align-items-center gap-2">
+      <span><span class="ynm-plugin-name"><?= $n ?></span><?= !empty($p['protected']) ? ' 🔒 <small class="text-muted">(védett, webről nem kapcsolható ki)</small>' : '' ?><br>
+      <span class="ynm-plugin-badge badge <?= !empty($p['enabled']) ? 'bg-success' : 'bg-danger' ?>"><?= !empty($p['enabled']) ? '🟢 Bekapcsolva' : '🔴 Kikapcsolva' ?></span></span>
+      <div class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" <?= !empty($p['enabled']) ? 'checked' : '' ?>
+          <?= (!empty($p['protected']) && !empty($p['enabled'])) ? 'disabled title="Védett plugin"' : '' ?>
+          onchange="ynmTogglePlugin('<?= $n ?>', this)">
+      </div>
+    </div>
+  </div>
+<?php endforeach; ?>
+<?php if (!$plugins): ?><div class="alert alert-warning">Bot API nem elérhető vagy nincs plugin lista.</div><?php endif; ?>
+</div>

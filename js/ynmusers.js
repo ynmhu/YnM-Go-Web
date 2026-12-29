@@ -114,15 +114,17 @@
         mychar: document.getElementById('editMychar')?.value ?? '!',
         discord_id: document.getElementById('editDiscord')?.value?.trim() ?? '',
         telegram_id: document.getElementById('editTelegram')?.value?.trim() ?? '',
-        facebook: document.getElementById('editFacebook')?.value?.trim() ?? ''
+        facebook: document.getElementById('editFacebook')?.value?.trim() ?? '',
+        whatsapp_phone: document.getElementById('editWhatsappPhone')?.value?.trim() ?? ''
       };
 
       const pass = document.getElementById('editPass')?.value ?? '';
       if (pass.trim().length > 0) data.pass = pass;
 
-      // remove empty strings only (keep 0)
+      // remove empty strings only (keep 0); whatsapp_phone empty
+      // means "unlink", so it must be sent even when empty
       Object.keys(data).forEach((k) => {
-        if (data[k] === '') delete data[k];
+        if (data[k] === '' && k !== 'whatsapp_phone') delete data[k];
       });
 
       try {
@@ -149,7 +151,7 @@
     if (!tbody) return;
 
     if (!users || users.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No users found</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align: center;">No users found</td></tr>';
       return;
     }
 
@@ -170,6 +172,7 @@
         <td>${sanitizeInput(user.email ?? '')}</td>
         <td><span class="badge badge-${getRoleClass(user.role)}">${sanitizeInput(String(user.role ?? ''))}</span></td>
         <td><code>${sanitizeInput(user.hostmask ?? '')}</code></td>
+        <td>${user.whatsapp_phone ? '📱 ' + sanitizeInput(user.whatsapp_phone) : '—'}</td>
         <td title="${sanitizeInput(getLangName(lang))}">${langFlag} ${sanitizeInput(lang.toUpperCase())}</td>
         <td>
           <select class="mychar-select" data-user-id="${sanitizeInput(String(user.id ?? ''))}"
@@ -198,6 +201,7 @@
       return (user.nick || '').toLowerCase().includes(search) ||
         (user.email || '').toLowerCase().includes(search) ||
         (user.hostmask || '').toLowerCase().includes(search) ||
+        (user.whatsapp_phone || '').toLowerCase().includes(search) ||
         (user.role || '').toLowerCase().includes(search);
     });
     renderUsers(filtered);
@@ -349,7 +353,10 @@
             <div class="detail-item"><strong>Nick:</strong> ${sanitizeInput(user.nick || '')}</div>
             <div class="detail-item"><strong>Email:</strong> ${sanitizeInput(user.email || 'Not set')}</div>
             <div class="detail-item"><strong>Role:</strong> <span class="badge badge-${getRoleClass(user.role)}">${sanitizeInput(String(user.role || '').toUpperCase())}</span></div>
-            <div class="detail-item"><strong>Hostmask:</strong> <code>${sanitizeInput(user.hostmask || '')}</code></div>
+            <div class="detail-item"><strong>IRC Hostmask:</strong> <code>${sanitizeInput(user.hostmask || '')}</code></div>
+            <div class="detail-item"><strong>📱 WhatsApp:</strong> ${sanitizeInput(user.whatsapp_phone || 'Nincs kötve')}</div>
+            <div class="detail-item"><strong>WhatsApp hostmask:</strong> <code>${sanitizeInput(user.whatsapp_hostmask || '')}</code></div>
+            <div class="detail-item"><strong>Csatorna jogok:</strong> ${sanitizeInput(user.channel_roles || 'Nincs')}</div>
             <div class="detail-item"><strong>Language:</strong> ${sanitizeInput(lang.toUpperCase())}</div>
             <div class="detail-item"><strong>Command Char:</strong> <code>${sanitizeInput(user.mychar || '!')}</code></div>
             <div class="detail-item"><strong>Invites:</strong> ${sanitizeInput(String(user.invites ?? 0))}</div>
@@ -415,6 +422,12 @@
       document.getElementById('editEmail').value = user.email || '';
       document.getElementById('editRole').value = user.role || 'vip';
       document.getElementById('editHostmask').value = user.hostmask || '';
+      const waPhone = document.getElementById('editWhatsappPhone');
+      if (waPhone) waPhone.value = user.whatsapp_phone || '';
+      const waHost = document.getElementById('editWhatsappHostmask');
+      if (waHost) waHost.value = user.whatsapp_hostmask || '';
+      const chanRoles = document.getElementById('editChannelRoles');
+      if (chanRoles) chanRoles.value = user.channel_roles || '';
       document.getElementById('editAddedBy').value = user.added_by || '';
 
       // edit modal optionok: En/Hu/Ro -> erre állítjuk

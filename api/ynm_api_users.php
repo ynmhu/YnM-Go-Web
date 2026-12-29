@@ -72,12 +72,17 @@ try {
         case 'users_add':
             $input = json_decode(file_get_contents('php://input'), true);
             
-            // Kötelező mezők
+            // Kötelező mezők (hostmask elhagyható, ha WhatsApp szám van)
             $nick = sanitize($input['nick'] ?? '');
             $hostmask = sanitize($input['hostmask'] ?? '');
-            
-            if (empty($nick) || empty($hostmask)) {
-                jsonResponse(['success' => false, 'error' => 'Nick and hostmask are required'], 400);
+            $whatsappPhone = sanitize($input['whatsapp_phone'] ?? '');
+
+            if (!empty($whatsappPhone) && !in_array($currentRole, ['admin', 'owner'])) {
+                jsonResponse(['success' => false, 'error' => 'WhatsApp telefonszámot csak admin/owner köthet felhasználóhoz'], 403);
+            }
+
+            if (empty($nick) || (empty($hostmask) && empty($whatsappPhone))) {
+                jsonResponse(['success' => false, 'error' => 'Nick és hostmask (vagy WhatsApp telefonszám) kötelező'], 400);
             }
             
             // JOGOSULTSÁG ELLENŐRZÉS
@@ -123,6 +128,7 @@ try {
                 'discord_id' => sanitize($input['discord_id'] ?? ''),
                 'telegram_id' => sanitize($input['telegram_id'] ?? ''),
                 'facebook' => sanitize($input['facebook'] ?? ''),
+                'whatsapp_phone' => $whatsappPhone,
                 'added_by' => $currentUser
             ];
             
@@ -215,6 +221,12 @@ case 'users_update':
         if (isset($_POST[$field])) {
             $updateData[$field] = sanitize($_POST[$field]);
         }
+    }
+
+    // WhatsApp telefonszám: privát, csak admin/owner módosíthatja.
+    // Üres érték = kötés törlése.
+    if (isset($_POST['whatsapp_phone']) && in_array($currentRole, ['admin', 'owner'])) {
+        $updateData['whatsapp_phone'] = sanitize($_POST['whatsapp_phone']);
     }
     
     // ROLE - csak owner/admin változtathatja
@@ -383,7 +395,10 @@ case 'users_list':
             'facebook' => $user['facebook'] ?? '',
             'created_at' => $user['created_at'] ?? '',
             'last_login' => $user['last_seen'] ?? $user['last_login'] ?? '',
-            'added_by' => $user['added_by'] ?? ''
+            'added_by' => $user['added_by'] ?? '',
+            'whatsapp_phone' => $user['whatsapp_phone'] ?? '',
+            'whatsapp_hostmask' => $user['whatsapp_hostmask'] ?? '',
+            'channel_roles' => $user['channel_roles'] ?? ''
         ];
     }, $rawUsers);
     
@@ -400,6 +415,10 @@ case 'users_list':
     foreach ($filteredUsers as &$user) {
         unset($user['pass']);
         unset($user['password']);
+        if (!in_array($currentRole, ['admin', 'owner'])) {
+            unset($user['whatsapp_phone']);
+            unset($user['whatsapp_hostmask']);
+        }
     }
     
     jsonResponse([
@@ -461,7 +480,10 @@ case 'users_get':
         'facebook' => $user['facebook'] ?? '',
         'created_at' => $user['created_at'] ?? '',
         'last_login' => $user['last_seen'] ?? $user['last_login'] ?? '',
-        'added_by' => $user['added_by'] ?? ''
+        'added_by' => $user['added_by'] ?? '',
+        'whatsapp_phone' => $user['whatsapp_phone'] ?? '',
+        'whatsapp_hostmask' => $user['whatsapp_hostmask'] ?? '',
+        'channel_roles' => $user['channel_roles'] ?? ''
     ];
     
     $targetUser = $user['nick'];
@@ -489,6 +511,10 @@ case 'users_get':
     
     unset($user['pass']);
     unset($user['password']);
+    if (!in_array($currentRole, ['admin', 'owner'])) {
+        unset($user['whatsapp_phone']);
+        unset($user['whatsapp_hostmask']);
+    }
     
     jsonResponse([
         'success' => true,

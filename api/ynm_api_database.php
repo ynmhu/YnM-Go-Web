@@ -162,6 +162,52 @@ try {
 			]);
 			break;
             
+        // ✅ Régi lejárt jelszavak törlése (Delete Now / auto cleanup / cleanup)
+        // Korábban ezekhez az actionökhöz nem volt case, ezért a panel
+        // "Failed to delete old passwords" hibát adott.
+        case 'database_delete_old_expired':
+        case 'database_auto_cleanup':
+        case 'database_cleanup':
+            $effectiveRole = function_exists('getEffectiveRole') ? getEffectiveRole() : $currentRole;
+            if (!in_array(strtolower((string)$effectiveRole), ['owner', 'admin'], true)) {
+                jsonResponse(['success' => false, 'error' => 'Csak owner/admin törölhet régi lejárt jelszavakat'], 403);
+            }
+
+            $input = json_decode(file_get_contents('php://input'), true);
+            if (!$input) {
+                $input = $_POST;
+            }
+
+            // database_cleanup: minden lejárt (0 óra); a másik kettő alapból 24 óra
+            $threshold = ($action === 'database_cleanup') ? 0 : 24;
+            if (isset($input['hours_threshold'])) {
+                $threshold = (int)$input['hours_threshold'];
+            } elseif (isset($input['max_age_hours'])) {
+                $threshold = (int)$input['max_age_hours'];
+            }
+            if ($threshold < 0) {
+                jsonResponse(['success' => false, 'error' => 'hours_threshold cannot be negative'], 400);
+            }
+
+            $result = callBotAPI('POST', '/database/delete-old-expired', [
+                'hours_threshold' => $threshold
+            ]);
+
+            if ($result === null || !($result['success'] ?? false)) {
+                throw new Exception($result['error'] ?? 'Failed to delete old passwords');
+            }
+
+            $deletedCount = (int)($result['deleted_count'] ?? 0);
+            logActivity('🗑️', "Deleted $deletedCount password(s) expired more than {$threshold} hour(s) ago");
+
+            jsonResponse([
+                'success' => true,
+                'deleted_count' => $deletedCount,
+                'hours_threshold' => $threshold,
+                'message' => "Deleted $deletedCount old expired password(s)"
+            ]);
+            break;
+
         // ✅ Export CSV
         case 'database_export':
             if (!in_array($currentRole, ['owner', 'admin'])) {
