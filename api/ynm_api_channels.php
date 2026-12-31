@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/channels_api.php - Teljes API-alapú Channels kezelés
 
 // VÁLTOZÓK INICIALIZÁLÁSA
@@ -129,7 +152,7 @@ case 'channels_list':
             $channelName = $_GET['channel'] ?? $_POST['channel'] ?? '';
             
             if (empty($channelName)) {
-                jsonResponse(['success' => false, 'error' => 'Channel name required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_channel_name_required')], 400);
             }
             
             // 1. Channels lekérése
@@ -149,7 +172,7 @@ case 'channels_list':
             }
             
             if (!$channel) {
-                jsonResponse(['success' => false, 'error' => 'Channel not found'], 404);
+                jsonResponse(['success' => false, 'error' => t('api_channel_not_found')], 404);
             }
             
             // 2. Channel Modes lekérése
@@ -205,12 +228,12 @@ case 'channels_list':
             $owner_hostmask = sanitize($input['owner_hostmask'] ?? '');
             
             if (empty($name) || empty($owner) || empty($owner_hostmask)) {
-                jsonResponse(['success' => false, 'error' => 'Hiányzó kötelező mezők'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_missing_fields')], 400);
             }
             
             // Jogosultság ellenőrzés
             if (!in_array($currentRole, ['owner', 'admin'])) {
-                jsonResponse(['success' => false, 'error' => 'Csak owner/admin hozhat létre csatornát'], 403);
+                jsonResponse(['success' => false, 'error' => t('api_create_channel_role')], 403);
             }
             
             // Bot API hívás
@@ -243,7 +266,7 @@ case 'channels_list':
             
             jsonResponse([
                 'success' => true,
-                'message' => '✅ Csatorna sikeresen létrehozva',
+                'message' => t('api_channel_created'),
                 'channel_name' => $name,
                 'owner' => $owner,
                 'channel_id' => $result['channel_id'] ?? null,
@@ -263,18 +286,18 @@ case 'channels_list':
 		$value = $input['value'] ?? '';
 		
 		if ($id === 0 || empty($field)) {
-			jsonResponse(['success' => false, 'error' => 'Missing required fields'], 400);
+			jsonResponse(['success' => false, 'error' => t('api_missing_fields')], 400);
 		}
 		
 		$allowed_fields = ['name', 'owner', 'owner_hostmask', 'auto_op', 'auto_voice', 'auto_halfop'];
 		
 		if (!in_array($field, $allowed_fields)) {
-			jsonResponse(['success' => false, 'error' => 'Invalid field'], 400);
+			jsonResponse(['success' => false, 'error' => t('api_invalid_field')], 400);
 		}
 		
 		// Jogosultság ellenőrzés
 		if (!in_array($currentRole, ['owner', 'admin'])) {
-			jsonResponse(['success' => false, 'error' => 'Csak owner/admin módosíthat csatornát'], 403);
+			jsonResponse(['success' => false, 'error' => t('api_modify_channel_role')], 403);
 		}
 		
 		// Bool mezők kezelése
@@ -304,7 +327,7 @@ case 'channels_list':
 		
 		jsonResponse([
 			'success' => true,
-			'message' => 'Channel updated successfully'
+			'message' => t('api_channel_updated')
 		]);
 		break;
 
@@ -319,12 +342,12 @@ case 'channels_delete':
     $id = intval($input['id'] ?? $_GET['id'] ?? 0);
     
     if ($id === 0) {
-        jsonResponse(['success' => false, 'error' => 'Missing channel ID'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_missing_channel_id')], 400);
     }
     
     // Jogosultság ellenőrzés
     if (!in_array($currentRole, ['owner', 'admin'])) {
-        jsonResponse(['success' => false, 'error' => 'Csak owner/admin törölhet csatornát'], 403);
+        jsonResponse(['success' => false, 'error' => t('api_delete_channel_role')], 403);
     }
     
     // 1. Lekérjük a csatorna adatait
@@ -343,7 +366,7 @@ case 'channels_delete':
     }
     
     if (!$channel) {
-        jsonResponse(['success' => false, 'error' => 'Channel not found'], 404);
+        jsonResponse(['success' => false, 'error' => t('api_channel_not_found')], 404);
     }
     
     $channelName = $channel['name'] ?? '';
@@ -354,7 +377,7 @@ case 'channels_delete':
         logActivity('🛡️', "BLOCKED: Attempted to delete console channel: $channelName");
         jsonResponse([
             'success' => false,
-            'error' => "A '$channelName' csatorna védett (console channel), nem törölhető!"
+            'error' => tf('api_channel_protected', ['channel' => $channelName])
         ], 403);
     }
     
@@ -431,12 +454,149 @@ case 'channels_delete':
             ]);
             break;
             
+        // ✅ Szobánkénti pluginaktiválás: lista (csak admin/owner)
+        // Bot API: GET /channel-plugins?channel=%23Magyar
+        //   -> {success, channel, plugins:[{name, enabled, global_enabled, protected}]}
+        case 'tamagotchi_config_get':
+        case 'tamagotchi_config_update': {
+            if (!in_array(strtolower((string)$currentRole), ['owner', 'admin'], true)) {
+                jsonResponse(['success' => false, 'error' => 'Only owner/admin'], 403);
+            }
+            if ($action === 'tamagotchi_config_get') {
+                $channel = trim((string)($_GET['channel'] ?? ''));
+                $result = callBotAPI('GET', '/tamagotchi/config?channel=' . urlencode($channel));
+            } else {
+                $input = json_decode(file_get_contents('php://input'), true); if (!is_array($input) || !$input) $input = $_POST;
+                $channel = trim((string)($input['channel'] ?? ''));
+                $result = callBotAPI('POST', '/tamagotchi/config', ['channel'=>$channel,'name'=>trim((string)($input['name'] ?? '')),'species'=>trim((string)($input['species'] ?? '')),'action'=>trim((string)($input['action'] ?? ''))]);
+            }
+            if (!is_array($result) || !($result['success'] ?? false)) jsonResponse(['success'=>false,'error'=>'Tamagotchi config failed'],400);
+            jsonResponse($result); break;
+        }
+        case 'channel_plugins_list': {
+            if (!in_array(strtolower((string)$currentRole), ['owner', 'admin'], true)) {
+                jsonResponse(['success' => false, 'error' => t('api_room_plugins_role')], 403);
+            }
+            $channel = trim((string)($_GET['channel'] ?? $_POST['channel'] ?? ''));
+            $server = trim((string)($_GET['server'] ?? $_POST['server'] ?? 'main'));
+            if ($server === '') $server = 'main';
+            if (!preg_match('/^[A-Za-z0-9_.\-]{1,64}$/', $server)) {
+                jsonResponse(['success' => false, 'error' => t('api_invalid_plugin_name')], 400);
+            }
+            if ($channel !== '' && !preg_match('/^[#&][^\s,\x00-\x1F]{1,63}$/u', $channel)) {
+                jsonResponse(['success' => false, 'error' => t('api_invalid_channel_name')], 400);
+            }
+            $result = callBotAPI('GET', '/channel-plugins?server=' . urlencode($server) . '&channel=' . urlencode($channel));
+            if ($result === null || !is_array($result)) {
+                jsonResponse(['success' => false, 'error' => t('c_bot_api_down')], 502);
+            }
+            if (!($result['success'] ?? false)) {
+                jsonResponse(['success' => false, 'error' => (string)($result['error'] ?? t('api_plugin_list_failed'))], 400);
+            }
+            $plugins = [];
+            foreach (($result['plugins'] ?? []) as $p) {
+                if (!is_array($p) || !isset($p['name'])) continue;
+                $plugins[] = [
+                    'name' => (string)$p['name'],
+                    'enabled' => !empty($p['enabled']),
+                    // Ha a bot nem küld global_enabled mezőt, ne tiltsunk le semmit tévesen.
+                    'global_enabled' => array_key_exists('global_enabled', $p) ? !empty($p['global_enabled']) : true,
+                    'protected' => !empty($p['protected']),
+                    // Szerver/szoba scope (null = örökölt), minimum jog.
+                    'server_active' => $p['server_active'] ?? null,
+                    'room_active' => $p['room_active'] ?? null,
+                    'server_min' => $p['server_min'] ?? null,
+                    'room_min' => $p['room_min'] ?? null,
+                    'effective_min' => $p['effective_min'] ?? null,
+                ];
+            }
+            jsonResponse([
+                'success' => true,
+                'server' => (string)($result['server'] ?? $server),
+                'channel' => (string)($result['channel'] ?? $channel),
+                'plugins' => $plugins,
+            ]);
+            break;
+        }
+
+        // ✅ Szobánkénti pluginaktiválás: mentés (csak admin/owner)
+        // Bot API: POST /channel-plugins {channel, name, enabled}
+        //   -> {success, channel, name, enabled, global_enabled}
+        case 'channel_plugins_update': {
+            if (!in_array(strtolower((string)$currentRole), ['owner', 'admin'], true)) {
+                jsonResponse(['success' => false, 'error' => t('api_room_plugins_role')], 403);
+            }
+            $input = json_decode(file_get_contents('php://input'), true);
+            if (!is_array($input) || !$input) {
+                $input = $_POST;
+            }
+            $channel = trim((string)($input['channel'] ?? ''));
+            $server = trim((string)($input['server'] ?? 'main'));
+            if ($server === '') $server = 'main';
+            $scope = strtolower(trim((string)($input['scope'] ?? 'room')));
+            $name = trim((string)($input['name'] ?? ''));
+            if (!preg_match('/^[A-Za-z0-9_.\-]{1,64}$/', $server) || !in_array($scope, ['server', 'room'], true)) {
+                jsonResponse(['success' => false, 'error' => t('api_invalid_plugin_name')], 400);
+            }
+            if ($scope === 'room' && !preg_match('/^[#&][^\s,\x00-\x1F]{1,63}$/u', $channel)) {
+                jsonResponse(['success' => false, 'error' => t('api_invalid_channel_name')], 400);
+            }
+            if (!preg_match('/^[A-Za-z0-9_.\-]{1,128}$/', $name)) {
+                jsonResponse(['success' => false, 'error' => t('api_invalid_plugin_name')], 400);
+            }
+            if (!array_key_exists('enabled', $input) && !array_key_exists('min_level', $input)) {
+                jsonResponse(['success' => false, 'error' => t('api_missing_enabled')], 400);
+            }
+            $payload = ['server' => $server, 'channel' => $channel, 'name' => $name, 'scope' => $scope];
+            $enabled = null;
+            if (array_key_exists('enabled', $input)) {
+                $enabledRaw = $input['enabled'];
+                if ($enabledRaw === null) {
+                    $enabled = null;
+                } elseif (is_bool($enabledRaw)) {
+                    $enabled = $enabledRaw;
+                } elseif (in_array($enabledRaw, [1, '1', 'true'], true)) {
+                    $enabled = true;
+                } elseif (in_array($enabledRaw, [0, '0', 'false'], true)) {
+                    $enabled = false;
+                } else {
+                    jsonResponse(['success' => false, 'error' => t('api_invalid_enabled')], 400);
+                }
+                $payload['enabled'] = $enabled;
+            }
+            if (array_key_exists('min_level', $input)) {
+                $minRaw = $input['min_level'];
+                if ($minRaw !== null && (!is_numeric($minRaw) || (int)$minRaw < 0 || (int)$minRaw > 4)) {
+                    jsonResponse(['success' => false, 'error' => t('api_invalid_enabled')], 400);
+                }
+                $payload['min_level'] = $minRaw === null ? null : (int)$minRaw;
+            }
+            $result = callBotAPI('POST', '/channel-plugins', $payload);
+            if ($result === null || !is_array($result)) {
+                jsonResponse(['success' => false, 'error' => t('c_bot_api_down')], 502);
+            }
+            if (!($result['success'] ?? false)) {
+                jsonResponse(['success' => false, 'error' => (string)($result['error'] ?? t('api_plugin_save_failed'))], 400);
+            }
+            logActivity('🔌', "Plugin scope $scope/$server $channel / $name = " . json_encode($payload));
+            jsonResponse([
+                'success' => true,
+                'channel' => (string)($result['channel'] ?? $channel),
+                'name' => (string)($result['name'] ?? $name),
+                'enabled' => array_key_exists('enabled', $result) ? !empty($result['enabled']) : (bool)$enabled,
+                'server' => (string)($result['server'] ?? $server),
+                'scope' => (string)($result['scope'] ?? $scope),
+                'global_enabled' => array_key_exists('global_enabled', $result) ? !empty($result['global_enabled']) : true,
+            ]);
+            break;
+        }
+
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown channels action'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_channels')], 400);
     }
     
 } catch (Exception $e) {
     error_log("Channels API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }
 ?>

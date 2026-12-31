@@ -1,4 +1,26 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // YnM-Go publikus főoldal (az admin panel: panel.php)
 require __DIR__ . '/inc/site.php';
 $s = bot_stats();
@@ -18,6 +40,7 @@ site_header(t('home_title'), 'home');
   <a class="btn btn-ghost" href="<?= e(lang_url('/topmedia')) ?>"><?= e(t('topmedia_stats')) ?></a>
   <a class="btn btn-ghost" href="#parancsok"><?= e(t('nav_commands')) ?></a>
   <a class="btn btn-ghost" href="https://uptime.ynm.hu" target="_blank" rel="noopener">🤖 <?= e(t('uptime_btn')) ?><?php if ($uptimeBots): ?> · <?= $uptimeOnline ?>/<?= count($uptimeBots) ?> <?= e(t('bots_online')) ?><?php endif; ?></a>
+  <a class="btn btn-primary" href="https://demo.ynm.hu" target="_blank" rel="noopener">▶️ <?= e(t('demo_btn')) ?></a>
 </section>
 
 <section class="status-card" aria-label="<?= e(t('live_status')) ?>">
@@ -89,10 +112,10 @@ site_header(t('home_title'), 'home');
   <thead><tr><th><?= e(t('cmd_col')) ?></th><th><?= e(t('what_col')) ?></th></tr></thead>
   <tbody>
     <tr><td><span class="cmd">!help</span></td><td><?= t('cmd_help') ?></td></tr>
-    <tr><td><span class="cmd">!info &lt;cím&gt;</span></td><td><?= t('cmd_info') ?></td></tr>
+    <tr><td><span class="cmd">!info &lt;<?= htmlspecialchars(t('cmd_arg_title'), ENT_QUOTES, 'UTF-8') ?>&gt;</span></td><td><?= t('cmd_info') ?></td></tr>
     <tr><td><span class="cmd">!film</span></td><td><?= t('cmd_film') ?></td></tr>
-    <tr><td><span class="cmd">!kell &lt;cím&gt; &lt;év&gt;</span></td><td><?= t('cmd_kell') ?></td></tr>
-    <tr><td><span class="cmd">!hirek &lt;téma&gt;</span></td><td><?= t('cmd_hirek') ?></td></tr>
+    <tr><td><span class="cmd">!kell &lt;<?= htmlspecialchars(t('cmd_arg_title'), ENT_QUOTES, 'UTF-8') ?>&gt; &lt;<?= htmlspecialchars(t('cmd_arg_year'), ENT_QUOTES, 'UTF-8') ?>&gt;</span></td><td><?= t('cmd_kell') ?></td></tr>
+    <tr><td><span class="cmd">!hirek &lt;<?= htmlspecialchars(t('cmd_arg_topic'), ENT_QUOTES, 'UTF-8') ?>&gt;</span></td><td><?= t('cmd_hirek') ?></td></tr>
     <tr><td><span class="cmd">!seen &lt;nick&gt;</span></td><td><?= t('cmd_seen') ?></td></tr>
     <tr><td><span class="cmd">!xp</span> / <span class="cmd">!xptop</span></td><td><?= t('cmd_xp') ?></td></tr>
     <tr><td><span class="cmd">!nevnap</span></td><td><?= t('cmd_nevnap') ?></td></tr>
@@ -109,5 +132,6 @@ site_header(t('home_title'), 'home');
   <div class="card"><h3><a href="<?= e(lang_url('/stats')) ?>"><?= e(t('nav_stats')) ?></a></h3><p><?= e(t('comm_stats_d')) ?></p></div>
   <div class="card"><h3><a href="<?= e(lang_url('/panel.php')) ?>"><?= e(t('admin_panel')) ?></a></h3><p><?= e(t('comm_panel_d')) ?></p></div>
   <div class="card"><h3><a href="https://uptime.ynm.hu" target="_blank" rel="noopener">⏱️ <?= e(t('nav_uptime')) ?></a></h3><p><?= e(t('comm_uptime_d')) ?></p></div>
+  <div class="card"><h3><a href="https://demo.ynm.hu" target="_blank" rel="noopener">▶️ <?= e(t('nav_demo')) ?></a></h3><p><?= e(t('comm_demo_d')) ?></p></div>
 </div>
-<?php site_footer(); ?>
+<?php require __DIR__ . '/inc/webhelp-bubble.php'; site_footer(); ?>

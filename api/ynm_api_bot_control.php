@@ -1,21 +1,43 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // api/ynm_api_bot_control.php
 // Csak owner szerepkör használhatja
 if ($_SESSION['role'] !== 'owner') {
     error_log("Access denied - not owner");
-    jsonResponse(['success' => false, 'error' => 'Only owners can control the bot'], 403);
+    jsonResponse(['success' => false, 'error' => t('api_bot_control_owner')], 403);
 }
 
 // Ellenőrizd van-e API token
 if (!isset($_SESSION['api_token'])) {
     error_log("No API token in session");
-    jsonResponse(['success' => false, 'error' => 'No API token, please re-login'], 401);
+    jsonResponse(['success' => false, 'error' => t('api_no_token_relogin')], 401);
 }
 
 $command = $_POST['command'] ?? '';
 
 if (empty($command)) {
-    jsonResponse(['success' => false, 'error' => 'Command required'], 400);
+    jsonResponse(['success' => false, 'error' => t('api_command_required')], 400);
 }
 
 try {
@@ -29,7 +51,9 @@ try {
         CURLOPT_POSTFIELDS => json_encode(['command' => $command]),
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/json',
-            'Authorization: Bearer ' . $_SESSION['api_token'] // ✅ TOKEN HASZNÁLATA!
+            'Authorization: Bearer ' . $_SESSION['api_token'],
+            'X-Username: ' . ($_SESSION['username'] ?? 'system'),
+            'X-YnM-Service-Token: ' . (defined('YNM_PANEL_SERVICE_TOKEN') ? YNM_PANEL_SERVICE_TOKEN : '')
         ],
         CURLOPT_TIMEOUT => 5,
         CURLOPT_CONNECTTIMEOUT => 3,
@@ -55,12 +79,12 @@ try {
     } else {
         if ($error) {
             logActivity('❌ BOT CONTROL FAILED', "Command: {$command}, Error: {$error}");
-            jsonResponse(['success' => false, 'error' => 'Bot connection failed: ' . $error], 503);
+            jsonResponse(['success' => false, 'error' => t('api_bot_conn_failed_prefix') . $error], 503);
         }
         
         logActivity('❌ BOT CONTROL ERROR', "Command: {$command}, HTTP: {$httpCode}");
         jsonResponse(
-	  ['success' => false, 'error' => 'Bot API error: ' . $httpCode, 'response' => $response],
+	  ['success' => false, 'error' => t('api_bot_api_error_prefix') . $httpCode, 'response' => $response],
 	  $httpCode ?: 500
 	);
     }
@@ -68,5 +92,5 @@ try {
 } catch (Exception $e) {
     error_log("Bot control error: " . $e->getMessage());
     logActivity('❌ BOT CONTROL EXCEPTION', "Command: {$command}, Error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'Failed: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_failed_prefix') . $e->getMessage()], 500);
 }

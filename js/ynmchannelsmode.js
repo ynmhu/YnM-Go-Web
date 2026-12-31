@@ -1,22 +1,45 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // js/ynmchannelsmode.js
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
 (function() {
     let modesData = [];
     
     // Mode definíciók
     const MODE_DEFINITIONS = {
         'basic': [
-            { char: 'n', label: 'No External Msg', icon: '🚫', description: 'Block external messages' },
-            { char: 't', label: 'Topic Protected', icon: '🔒', description: 'Only ops can change topic' },
-            { char: 'm', label: 'Moderated', icon: '🎙️', description: 'Only voiced users can talk' },
-            { char: 'i', label: 'Invite Only', icon: '🎫', description: 'Users need invite' }
+            { char: 'n', labelKey: 'mode_n_label', icon: '🚫', descKey: 'mode_n_desc' },
+            { char: 't', labelKey: 'mode_t_label', icon: '🔒', descKey: 'mode_t_desc' },
+            { char: 'm', labelKey: 'mode_m_label', icon: '🎙️', descKey: 'mode_m_desc' },
+            { char: 'i', labelKey: 'mode_i_label', icon: '🎫', descKey: 'mode_i_desc' }
         ],
         'visibility': [
-            { char: 's', label: 'Secret', icon: '🕵️', description: 'Hidden from /LIST' },
-            { char: 'p', label: 'Private', icon: '🔐', description: 'Hide user count' }
+            { char: 's', labelKey: 'mode_s_label', icon: '🕵️', descKey: 'mode_s_desc' },
+            { char: 'p', labelKey: 'mode_p_label', icon: '🔐', descKey: 'mode_p_desc' }
         ],
         'limits': [
-            { char: 'l', label: 'User Limit', icon: '👥', description: 'Max users', hasParam: true, paramType: 'number' },
-            { char: 'k', label: 'Password', icon: '🔑', description: 'Channel password', hasParam: true, paramType: 'text' }
+            { char: 'l', labelKey: 'mode_l_label', icon: '👥', descKey: 'mode_l_desc', hasParam: true, paramType: 'number' },
+            { char: 'k', labelKey: 'mode_k_label', icon: '🔑', descKey: 'mode_k_desc', hasParam: true, paramType: 'text' }
         ]
     };
     
@@ -53,7 +76,7 @@
         const container = document.getElementById('channelsModeContainer');
         if (!container) return;
         
-        container.innerHTML = '<div class="loading-state">Loading channels...</div>';
+        container.innerHTML = '<div class="loading-state">' + YT('mode_loading') + '</div>';
         
         try {
             const result = await apiCall('channels_mode', {}, 'GET');
@@ -61,10 +84,10 @@
                 modesData = result.modes || [];
                 renderChannelModeCards(modesData);
             } else {
-                container.innerHTML = '<div class="loading-state error">Failed to load modes</div>';
+                container.innerHTML = '<div class="loading-state error">' + YT('mode_load_failed') + '</div>';
             }
         } catch (error) {
-            container.innerHTML = '<div class="loading-state error">Error loading modes</div>';
+            container.innerHTML = '<div class="loading-state error">' + YT('mode_load_error') + '</div>';
             console.error('Error loading modes:', error);
         }
     }
@@ -76,7 +99,7 @@
         const canEdit = canEditModesGlobally();
         
         if (!modes || modes.length === 0) {
-            container.innerHTML = '<div class="loading-state">No channel modes found</div>';
+            container.innerHTML = '<div class="loading-state">' + YT('mode_none') + '</div>';
             return;
         }
         
@@ -108,7 +131,7 @@
                 </div>
                 <div class="channel-info-item">
                     <i>👤</i>
-                    <span>${sanitizeInput(channelMode.set_by || 'Unknown')}</span>
+                    <span>${sanitizeInput(channelMode.set_by || YT('mode_unknown'))}</span>
                 </div>
             </div>
         `;
@@ -117,7 +140,7 @@
         if (!canEdit) {
             const noPermMsg = document.createElement('div');
             noPermMsg.className = 'no-permission-message';
-            noPermMsg.textContent = '⚠️ Only Mod/Admin/Owner can modify channel modes';
+            noPermMsg.textContent = '⚠️ ' + YT('mode_only_mod');
             card.appendChild(noPermMsg);
             card.appendChild(createModeDisplayOnly(activeModes));
             return card;
@@ -130,7 +153,7 @@
             
             const categoryTitle = document.createElement('div');
             categoryTitle.className = 'mode-category-title';
-            categoryTitle.textContent = category.charAt(0).toUpperCase() + category.slice(1);
+            categoryTitle.textContent = YT('mode_cat_' + category);
             categoryDiv.appendChild(categoryTitle);
             
             const grid = document.createElement('div');
@@ -158,7 +181,7 @@
         btn.dataset.channel = channelMode.channel;
         btn.dataset.channelId = channelMode.id;
         btn.dataset.mode = modeDef.char;
-        btn.title = modeDef.description;
+        btn.title = YT(modeDef.descKey);
         
         // Get param value from JSON params
         let paramValue = '';
@@ -176,12 +199,12 @@
             btn.innerHTML = `
                 <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                     <span class="mode-icon">${modeDef.icon}</span>
-                    <span class="mode-label">${modeDef.label}</span>
+                    <span class="mode-label">${YT(modeDef.labelKey)}</span>
                     <span class="mode-indicator"></span>
                 </div>
                 <input type="${modeDef.paramType}" 
                        class="mode-param-input" 
-                       placeholder="${modeDef.paramType === 'number' ? 'e.g. 50' : 'Enter password'}"
+                       placeholder="${modeDef.paramType === 'number' ? YT('mode_param_example') : YT('mode_enter_password')}"
                        value="${paramValue}">
             `;
             
@@ -205,7 +228,7 @@
         } else {
             btn.innerHTML = `
                 <span class="mode-icon">${modeDef.icon}</span>
-                <span class="mode-label">${modeDef.label}</span>
+                <span class="mode-label">${YT(modeDef.labelKey)}</span>
                 <span class="mode-indicator"></span>
             `;
         }
@@ -226,7 +249,7 @@
                     param = paramInput ? paramInput.value.trim() : '';
                     
                     if (!param) {
-                        showNotification(`⚠️ Please enter a ${modeDef.label.toLowerCase()}`, 'warning');
+                        showNotification('⚠️ ' + YTF('mode_enter_param', {label: YT(modeDef.labelKey)}), 'warning');
                         if (paramInput) paramInput.focus();
                         return;
                     }
@@ -271,7 +294,7 @@
             btn.className = 'mode-toggle-btn' + (isActive ? ' active' : '') + ' disabled';
             btn.innerHTML = `
                 <span class="mode-icon">${modeDef.icon}</span>
-                <span class="mode-label">${modeDef.label}</span>
+                <span class="mode-label">${YT(modeDef.labelKey)}</span>
                 <span class="mode-indicator"></span>
             `;
             display.appendChild(btn);
@@ -290,7 +313,7 @@
             }, 'POST');
             
             if (result.success) {
-                showNotification(`✅ Mode ${mode} applied to ${channelName}`, 'success');
+                showNotification('✅ ' + YTF('mode_applied', {mode: mode, channel: channelName}), 'success');
                 
                 // Update local data
                 const idx = modesData.findIndex(m => m.id === channelId);
@@ -298,15 +321,15 @@
                     modesData[idx] = result.modes.find(m => m.id === channelId) || modesData[idx];
                 }
             } else {
-                showNotification('❌ ' + (result.error || 'Failed to set mode'), 'error');
+                showNotification('❌ ' + (result.error || YT('mode_set_failed')), 'error');
                 throw new Error(result.error);
             }
         } catch (error) {
             const msg = String(error.message || error);
-            if (msg.includes('403') || msg.includes('Unauthorized')) {
-                showNotification('⚠️ Only Mod/Admin/Owner can set channel modes', 'warning');
+            if (msg.includes('403')) {
+                showNotification('⚠️ ' + YT('mode_only_mod'), 'warning');
             } else {
-                showNotification('❌ Error: ' + msg, 'error');
+                showNotification('❌ ' + YT('c_error') + ': ' + msg, 'error');
             }
             throw error;
         }

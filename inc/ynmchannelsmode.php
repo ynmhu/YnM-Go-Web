@@ -1,7 +1,30 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // inc/ynmchannelsmode.php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../auth.php';
+require_once __DIR__ . '/lang.php';
 
 function hasRoleLocal($requiredRole) {
     if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
@@ -30,14 +53,14 @@ if (!isset($_SESSION['username']) || $_SESSION['username'] === 'Guest') {
 ?>
 
 <div class="dashboard-section" id="channels-mode-section">
-    <h3>🔧 Channel Modes</h3>
+    <h3>🔧 <?= htmlspecialchars(t('mode_title'), ENT_QUOTES, 'UTF-8') ?></h3>
     <div class="section-header">
-        <span>Channel Modes Management</span>
-        <button id="refreshModesBtn" class="btn btn-secondary">🔄 Refresh</button>
+        <span><?= htmlspecialchars(t('mode_mgmt'), ENT_QUOTES, 'UTF-8') ?></span>
+        <button id="refreshModesBtn" class="btn btn-secondary">🔄 <?= htmlspecialchars(t('c_refresh'), ENT_QUOTES, 'UTF-8') ?></button>
     </div>
 
     <div id="channelsModeContainer">
-        <div class="loading-state">Loading channels...</div>
+        <div class="loading-state"><?= htmlspecialchars(t('mode_loading'), ENT_QUOTES, 'UTF-8') ?></div>
     </div>
 </div>
 

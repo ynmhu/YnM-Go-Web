@@ -1,14 +1,46 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // panel.php (korábbi index.php, admin panel)
 // session_start az auth.php-ban történik (YNM_ADMIN_SESSION), itt nem indítjuk el előbb
 require_once 'config.php';
 require_once 'auth.php';
 require_once __DIR__ . '/inc/lang.php';
+require_once __DIR__ . '/inc/asset.php';
+require_once __DIR__ . '/inc/og.php';
 ynm_lang(); // ?lang= feldolgozása + cookie mentése
+// Admin Panel verzió (inc/panel-version.php, bump: ~/bin/ynm-panel-bump.sh)
+$panelVersion = '2.3';
+$panelVersionFile = __DIR__ . '/inc/panel-version.php';
+if (is_file($panelVersionFile)) {
+    $v = require $panelVersionFile;
+    if (is_string($v) && preg_match('/^[0-9]+(\.[0-9]+){1,2}$/', $v)) {
+        $panelVersion = $v;
+    }
+}
 
 
 // DEBUG - session tartalom
-error_log('SESSION CONTENTS: ' . print_r($_SESSION, true));
 
 // alapértelmezések
 date_default_timezone_set('Europe/Bucharest');
@@ -18,19 +50,17 @@ $globalRole = $_SESSION['role'] ?? 'user';
 $effectiveRole = $_SESSION['effective_role'] ?? $globalRole;
 $isLoggedIn = isset($_SESSION['username']) && $_SESSION['username'] !== 'Guest';
 // Panel nyelvváltás szinkron botra: csak bejelentkezett admin/owner explicit
-// ?lang=hu|ro|en választása állítja a közös bot-alapnyelvet API-n keresztül.
+// ?lang=hu|ro|en|ru|de választása állítja a közös bot-alapnyelvet API-n keresztül.
+// A bot maga hu/ro/en nyelvet tud: RU felületnél angol (en) fallback megy a botnak.
 // Vendég/látogató nyelvváltása csak az oldalt érinti, a botot nem.
 if ($isLoggedIn && in_array(strtolower((string)$globalRole), ['admin', 'owner'], true)) {
     $reqLang = strtolower((string)($_GET['lang'] ?? ''));
-    if (in_array($reqLang, ['hu', 'ro', 'en'], true) && function_exists('callBotAPI')) {
+    if (in_array($reqLang, ['hu', 'ro', 'en', 'ru', 'de'], true) && function_exists('callBotAPI')) {
         callBotAPI('POST', '/language', ['language' => $reqLang]);
     }
 }
 
 // DEBUG
-error_log('isLoggedIn: ' . ($isLoggedIn ? 'TRUE' : 'FALSE'));
-error_log('username: ' . $username);
-error_log('SESSION at page load: ' . print_r($_SESSION, true));
 
 
 
@@ -39,7 +69,7 @@ error_log('SESSION at page load: ' . print_r($_SESSION, true));
 
 
 $page = $_GET['page'] ?? 'ynm';
-   $allowed_pages = ['ynm', 'users', 'channels', 'channel_users', 'database', 'logs', 'plugins', 'profile', 'ynmmultibots'];
+   $allowed_pages = ['ynm', 'ynmsystem', 'ynmstatus', 'users', 'channels', 'channel_users', 'database', 'logs', 'plugins', 'profile', 'ynmmultibots'];
    
    if (!in_array($page, $allowed_pages)) {
        $page = 'ynm';
@@ -50,6 +80,11 @@ $page = $_GET['page'] ?? 'ynm';
 if (!canAccessPage($page)) {
     $page = 'ynm';
 }
+// Márkus (2026-12-31): a futurisztikus Rendszer oldal a panel nyitóoldala
+// belépés előtt is: ?page=ynm (és az alapértelmezett panel) ezt mutatja,
+// bent a Rendszer menüpont is megmarad, a régi státusz ynmstatus alatt él.
+$assetPage = in_array($page, ['ynm', 'ynmsystem'], true) ? 'ynmsystem' : $page;
+$pageTitle = $assetPage === 'ynmsystem' ? t('nav_system') : ucfirst($page);
 
 ?>
 <!DOCTYPE html>
@@ -57,33 +92,32 @@ if (!canAccessPage($page)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-	<meta name="description" content="YnM-Go Admin Panel – kezelje a felhasználókat, csatornákat és beállításokat gyorsan és egyszerűen.">
+	<meta name="description" content="<?= htmlspecialchars(t('panel_meta_description'), ENT_QUOTES, 'UTF-8') ?>">
     <meta name="author" content="Markus">
 	<meta name="keywords" content="YnM-Go, Docker, Irc, Mirc, Ircd, GoLang, Markus, YnM, BoT, MircBot, IrcBot" />
-    <title>YnM-Go Admin Panel - <?= ucfirst($page) ?></title>
+    <title>YnM-Go Admin Panel - <?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
 	<meta name="title" content="YnM-Go Admin Panel" />
+	<?= ynm_og_tags('YnM-Go Admin Panel - ' . $pageTitle, t('panel_meta_description'), ynm_og_image('panel'), 'https://ynm-go.ynm.hu/panel.php') ?>
 	 <meta name="supported-color-schemes" content="light dark" />
-    <link rel="icon" type="image/png" sizes="16x16" href="dist/img/favicon-16x16.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="dist/img/favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="dist/img/apple-touch-icon.png">
-    <link rel="manifest" href="dist/img/site.webmanifest">
-    <link rel="icon" sizes="192x192" href="dist/img/android-chrome-192x192.png">
-    <link rel="icon" sizes="512x512" href="dist/img/android-chrome-512x512.png">
-  <link href="dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="dist/css/all.min.css">
-  <link rel="stylesheet" href="dist/css/ynm-footer.css">
-    <link rel="stylesheet" href="dist/css/ynm-bal.css">
-	<link rel="stylesheet" href="dist/css/ynm-index.css">
-	<link rel="stylesheet" href="css/<?= $page ?>.css?v=<?= @filemtime(__DIR__ . '/css/' . $page . '.css') ?: 1 ?>">
-	<link rel="stylesheet" href="css/panel-theme.css?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="<?= htmlspecialchars(ynm_asset_url('dist/img/favicon-16x16.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= htmlspecialchars(ynm_asset_url('dist/img/favicon-32x32.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="icon" type="image/png" sizes="48x48" href="<?= htmlspecialchars(ynm_asset_url('dist/img/favicon-48x48.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= htmlspecialchars(ynm_asset_url('dist/img/apple-touch-icon.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="manifest" href="<?= htmlspecialchars(ynm_asset_url('dist/img/site.webmanifest'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="icon" sizes="192x192" href="<?= htmlspecialchars(ynm_asset_url('dist/img/android-chrome-192x192.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="icon" sizes="512x512" href="<?= htmlspecialchars(ynm_asset_url('dist/img/android-chrome-512x512.png'), ENT_QUOTES, 'UTF-8') ?>">
+  <link href="<?= htmlspecialchars(ynm_asset_url('dist/css/bootstrap.min.css'), ENT_QUOTES, 'UTF-8') ?>" rel="stylesheet">
+  <link rel="stylesheet" href="<?= htmlspecialchars(ynm_asset_url('dist/css/all.min.css'), ENT_QUOTES, 'UTF-8') ?>">
+  <link rel="stylesheet" href="<?= htmlspecialchars(ynm_asset_url('dist/css/ynm-footer.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(ynm_asset_url('dist/css/ynm-bal.css'), ENT_QUOTES, 'UTF-8') ?>">
+	<link rel="stylesheet" href="<?= htmlspecialchars(ynm_asset_url('dist/css/ynm-index.css'), ENT_QUOTES, 'UTF-8') ?>">
+	<link rel="stylesheet" href="<?= htmlspecialchars(ynm_asset_url('css/' . $assetPage . '.css'), ENT_QUOTES, 'UTF-8') ?>">
+	<link rel="stylesheet" href="<?= htmlspecialchars(ynm_asset_url('css/panel-theme.css'), ENT_QUOTES, 'UTF-8') ?>">
 
 <style>
 /* Vissza gomb + nyelvváltó */
 .back-home-btn{font-weight:700;white-space:nowrap}
-.lang-switch{display:inline-flex;gap:2px;border:1px solid rgba(128,140,170,.45);border-radius:9px;padding:2px}
-.lang-switch a{padding:3px 9px;border-radius:7px;font-size:.82rem;font-weight:700;color:inherit;opacity:.65;text-decoration:none}
-.lang-switch a:hover{opacity:1;text-decoration:none}
-.lang-switch a.active{background:linear-gradient(135deg,#4da3ff,#7c5cff);color:#fff;opacity:1}
+.lang-switch{flex:0 0 auto;max-width:132px;padding:4px 6px;border:1px solid rgba(128,140,170,.45);border-radius:9px;background:transparent;color:inherit;font-size:.85rem;font-weight:700;cursor:pointer}@media(max-width:640px){.lang-switch{max-width:104px;font-size:.8rem}}
 .sidebar-back{display:block;margin:0 12px 12px;padding:10px 14px;border-radius:10px;background:linear-gradient(135deg,#4da3ff,#7c5cff);color:#fff!important;font-weight:800;text-align:center;text-decoration:none}
 .sidebar-back:hover{filter:brightness(1.12);text-decoration:none;color:#fff!important}
 @media(max-width:640px){.back-home-btn .back-label{display:none}}
@@ -94,15 +128,17 @@ if (!canAccessPage($page)) {
 </style>
 </head>
 
-<body >
+<body class="<?= $isLoggedIn ? 'ynm-logged-in' : 'ynm-guest' ?>">
 <script id="ynm-theme-early">(function(){try{var t=localStorage.getItem('ynm-theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}if(t==='dark')document.body.classList.add('theme-dark');document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}catch(e){}})();</script>
 <?= lang_sync_script() ?>
-  <!-- Sidebar -->
-  <nav id="layoutSidenav_nav" aria-label="sidebar">
+<?= ynm_i18n_script() ?>
+  <?php if ($isLoggedIn): ?>
+  <!-- Sidebar: csak bejelentkezve létezik a DOM-ban (Márkus) -->
+  <nav id="layoutSidenav_nav" aria-label="<?= htmlspecialchars(t('c_sidebar'), ENT_QUOTES, 'UTF-8') ?>">
     <div class="sb-sidenav">
       <div class="px-3 mb-3">
     <a href="/panel.php" class="d-flex align-items-center text-decoration-none">
-      <img src="dist/img/favicon-32x32.png" alt="YnM-Go Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
+      <picture><source type="image/avif" srcset="<?= htmlspecialchars(ynm_asset_url('dist/img/ynm-go-logo-96.avif'), ENT_QUOTES, 'UTF-8') ?> 96w,<?= htmlspecialchars(ynm_asset_url('dist/img/ynm-go-logo-192.avif'), ENT_QUOTES, 'UTF-8') ?> 192w" sizes="40px"><source type="image/webp" srcset="<?= htmlspecialchars(ynm_asset_url('dist/img/ynm-go-logo-96.webp'), ENT_QUOTES, 'UTF-8') ?> 96w,<?= htmlspecialchars(ynm_asset_url('dist/img/ynm-go-logo-192.webp'), ENT_QUOTES, 'UTF-8') ?> 192w" sizes="40px"><img src="<?= htmlspecialchars(ynm_asset_url('dist/img/ynm-go-logo-96.png'), ENT_QUOTES, 'UTF-8') ?>" srcset="<?= htmlspecialchars(ynm_asset_url('dist/img/ynm-go-logo-96.png'), ENT_QUOTES, 'UTF-8') ?> 96w,<?= htmlspecialchars(ynm_asset_url('dist/img/ynm-go-logo-192.png'), ENT_QUOTES, 'UTF-8') ?> 192w" sizes="40px" alt="YnM-Go Logo" class="brand-image" width="40" height="40" decoding="async" style="background:transparent;object-fit:contain"></picture>
       <span class="nav-link-text fs-5 fw-semibold">YnM-Go</span>
     </a>
   </div>
@@ -110,13 +146,13 @@ if (!canAccessPage($page)) {
       <div class="sb-sidenav-menu">
         <ul class="nav flex-column">
           <li class="nav-item">
-            <a href="<?= htmlspecialchars(lang_url('/stats'), ENT_QUOTES, 'UTF-8') ?>" class="nav-link">
-              <span class="sb-nav-link-icon">📊</span>
-              <span class="nav-link-text"><?= htmlspecialchars(t('nav_stats'), ENT_QUOTES, 'UTF-8') ?></span>
+            <a href="#ynmsystem" class="nav-link" data-page="ynmsystem" data-title="<?= htmlspecialchars(t('nav_system'), ENT_QUOTES, 'UTF-8') ?>">
+              <span class="sb-nav-link-icon">🛰️</span>
+              <span class="nav-link-text"><?= htmlspecialchars(t('nav_system'), ENT_QUOTES, 'UTF-8') ?></span>
             </a>
           </li>
           <li class="nav-item">
-            <a href="#ynm" class="nav-link" data-page="ynm" data-title="YnM-Go Status">
+            <a href="#ynmstatus" class="nav-link" data-page="ynmstatus" data-title="<?= htmlspecialchars(t('panel_status'), ENT_QUOTES, 'UTF-8') ?>">
               <span class="sb-nav-link-icon"><i class="fa-solid fa-house"></i></span>
               <span class="nav-link-text"><?= htmlspecialchars(t('panel_status'), ENT_QUOTES, 'UTF-8') ?></span>
             </a>
@@ -127,19 +163,19 @@ if (!canAccessPage($page)) {
     <div class="small text-muted px-3 sb-sidenav-menu-heading"><?= htmlspecialchars(t('users_channels'), ENT_QUOTES, 'UTF-8') ?></div>
     
     <?php if ($isLoggedIn): ?>
-		<a href="#ynmusers" class="nav-link" data-page="ynmusers" data-title="YnM Users">
+		<a href="#ynmusers" class="nav-link" data-page="ynmusers" data-title="<?= htmlspecialchars(t('p_users'), ENT_QUOTES, 'UTF-8') ?>">
 			<span class="sb-nav-link-icon">👥</span><span class="nav-link-text"><?= htmlspecialchars(t('p_users'), ENT_QUOTES, 'UTF-8') ?></span></a>
         
-		<a href="#ynmuserschannels" class="nav-link" data-page="ynmuserschannels" data-title="User Channels">
+		<a href="#ynmuserschannels" class="nav-link" data-page="ynmuserschannels" data-title="<?= htmlspecialchars(t('p_users_access'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">👨‍💻</span><span class="nav-link-text"><?= htmlspecialchars(t('p_users_access'), ENT_QUOTES, 'UTF-8') ?></span></a>
         
-		<a href="#ynmchannels" class="nav-link" data-page="ynmchannels" data-title="Channels">
+		<a href="#ynmchannels" class="nav-link" data-page="ynmchannels" data-title="<?= htmlspecialchars(t('p_channels'), ENT_QUOTES, 'UTF-8') ?>">
 			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text"><?= htmlspecialchars(t('p_channels'), ENT_QUOTES, 'UTF-8') ?></span></a>
-		<a href="#ynmchannelstopic" class="nav-link" data-page="ynmchannelstopic" data-title="Channels Topic">
+		<a href="#ynmchannelstopic" class="nav-link" data-page="ynmchannelstopic" data-title="<?= htmlspecialchars(t('p_channels_topic'), ENT_QUOTES, 'UTF-8') ?>">
 			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text"><?= htmlspecialchars(t('p_channels_topic'), ENT_QUOTES, 'UTF-8') ?></span></a>
-		<a href="#ynmchannelsmode" class="nav-link" data-page="ynmchannelsmode" data-title="Channels Mode">
+		<a href="#ynmchannelsmode" class="nav-link" data-page="ynmchannelsmode" data-title="<?= htmlspecialchars(t('p_channels_mods'), ENT_QUOTES, 'UTF-8') ?>">
 			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text"><?= htmlspecialchars(t('p_channels_mods'), ENT_QUOTES, 'UTF-8') ?></span></a>
-		<a href="#ynmchannelsban" class="nav-link" data-page="ynmchannelsban" data-title="Channels Bans">
+		<a href="#ynmchannelsban" class="nav-link" data-page="ynmchannelsban" data-title="<?= htmlspecialchars(t('p_channels_bans'), ENT_QUOTES, 'UTF-8') ?>">
 			<span class="sb-nav-link-icon">#️⃣</span><span class="nav-link-text"><?= htmlspecialchars(t('p_channels_bans'), ENT_QUOTES, 'UTF-8') ?></span></a>
     
     <?php else: ?>
@@ -163,43 +199,51 @@ if (!canAccessPage($page)) {
 <li class="nav-item">
     <div class="small text-muted px-3 sb-sidenav-menu-heading"><?= htmlspecialchars(t('settings'), ENT_QUOTES, 'UTF-8') ?></div>
     <?php if ($isLoggedIn): ?>
-        <a href="#ynmprofile" class="nav-link" data-page="ynmprofile" data-title="Profile">
+        <a href="#ynmprofile" class="nav-link" data-page="ynmprofile" data-title="<?= htmlspecialchars(t('profile'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">🪪</span>
             <span class="nav-link-text"><?= htmlspecialchars(t('profile'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
 		
-		<a href="#ynmbotcontrol" class="nav-link" data-page="ynmbotcontrol" data-title="Bot Control">
+		<a href="#ynmbotcontrol" class="nav-link" data-page="ynmbotcontrol" data-title="<?= htmlspecialchars(t('bot_control'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">🤖</span>
             <span class="nav-link-text"><?= htmlspecialchars(t('bot_control'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
 			
-        <a href="#ynmplugins" class="nav-link" data-page="ynmplugins" data-title="Plugins">
+        <a href="#ynmplugins" class="nav-link" data-page="ynmplugins" data-title="<?= htmlspecialchars(t('p_plugins'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">🔌</span>
-            <span class="nav-link-text">Pluginok</span>
+            <span class="nav-link-text"><?= htmlspecialchars(t('p_plugins'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
         <?php if (in_array(strtolower((string)$globalRole), ['vip', 'mod', 'operator', 'admin', 'owner'], true) || in_array(strtolower((string)$effectiveRole), ['vip', 'mod', 'operator', 'admin', 'owner'], true)): ?>
-        <a href="#ynmszamla" class="nav-link" data-page="ynmszamla" data-title="Számlák">
+        <a href="#ynmszamla" class="nav-link" data-page="ynmszamla" data-title="<?= htmlspecialchars(t('p_bills'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">🧾</span>
-            <span class="nav-link-text">Számlák</span>
+            <span class="nav-link-text"><?= htmlspecialchars(t('p_bills'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
         <?php endif; ?>
         <?php if (strtolower((string)$globalRole) === 'owner'): ?>
-        <a href="#ynmwhatsapp" class="nav-link" data-page="ynmwhatsapp" data-title="WhatsApp Console">
+        <a href="#ynmaiproviders" class="nav-link" data-page="ynmaiproviders" data-title="<?= htmlspecialchars(t('p_ai_providers'), ENT_QUOTES, 'UTF-8') ?>">
+            <span class="sb-nav-link-icon">🧠</span>
+            <span class="nav-link-text"><?= htmlspecialchars(t('p_ai_providers'), ENT_QUOTES, 'UTF-8') ?></span>
+        </a>
+        <a href="#ynmwhatsapp" class="nav-link" data-page="ynmwhatsapp" data-title="<?= htmlspecialchars(t('p_whatsapp_console'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">📱</span>
-            <span class="nav-link-text">WhatsApp Console</span>
+            <span class="nav-link-text"><?= htmlspecialchars(t('p_whatsapp_console'), ENT_QUOTES, 'UTF-8') ?></span>
+        </a>
+        <a href="#ynmfacebook" class="nav-link" data-page="ynmfacebook" data-title="<?= htmlspecialchars(t('p_facebook'), ENT_QUOTES, 'UTF-8') ?>">
+            <span class="sb-nav-link-icon">📘</span>
+            <span class="nav-link-text"><?= htmlspecialchars(t('p_facebook'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
         <?php endif; ?>
-        <a href="#ynmmultibots" class="nav-link" data-page="ynmmultibots" data-title="Multi-bot">
+        <a href="#ynmmultibots" class="nav-link" data-page="ynmmultibots" data-title="<?= htmlspecialchars(t('p_multibot'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">🤖</span>
-            <span class="nav-link-text">Multi-bot</span>
+            <span class="nav-link-text"><?= htmlspecialchars(t('p_multibot'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
 		
-        <a href="#ynmdatabase" class="nav-link" data-page="ynmdatabase" data-title="YnM-Go Database">
+        <a href="#ynmdatabase" class="nav-link" data-page="ynmdatabase" data-title="<?= htmlspecialchars(t('database'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">🗃️</span>
             <span class="nav-link-text"><?= htmlspecialchars(t('database'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
 		
-        <a href="#ynmlogs" class="nav-link" data-page="ynmlogs" data-title="YnM-Go Logs">
+        <a href="#ynmlogs" class="nav-link" data-page="ynmlogs" data-title="<?= htmlspecialchars(t('logs'), ENT_QUOTES, 'UTF-8') ?>">
             <span class="sb-nav-link-icon">📝</span>
             <span class="nav-link-text"><?= htmlspecialchars(t('logs'), ENT_QUOTES, 'UTF-8') ?></span>
         </a>
@@ -225,11 +269,14 @@ if (!canAccessPage($page)) {
     </div>
   </nav>
 
+  <?php endif; ?>
 <!-- Sticky Topbar -->
   <div class="topbar ">
+    <?php if ($isLoggedIn): ?>
     <button id="sidebarToggle" class="btn btn-outline-secondary btn-sm" title="<?= htmlspecialchars(t('toggle_sidebar'), ENT_QUOTES, 'UTF-8') ?>">
       <i class="fa-solid fa-bars"></i>
     </button>
+    <?php endif; ?>
     <a class="btn btn-primary btn-sm back-home-btn" href="<?= htmlspecialchars(lang_url('/'), ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars(t('back_home'), ENT_QUOTES, 'UTF-8') ?>">← <span class="back-label"><?= htmlspecialchars(t('nav_home'), ENT_QUOTES, 'UTF-8') ?></span></a>
     <div class="ms-auto d-flex align-items-center gap-2">
       <?= lang_switcher_html() ?>
@@ -288,18 +335,14 @@ if (!canAccessPage($page)) {
 
 
   <footer id="ynmFooter">
-    <div class="container-fluid d-flex justify-content-between">
-
-        <div class="footer-left">
-
-            <p class="footer-small"><?= htmlspecialchars(t('made_with'), ENT_QUOTES, 'UTF-8') ?></p>
-        </div>
-        <div class="footer-center">
-            <p>&copy; 2012 - <?= date('Y') ?> YnM-Go - Admin Panel v2.3</p>
-        </div>
-        <div class="footer-right">
-            <span class="footer-status"><a href="https://ynm.hu" data-title="YnM" target="_blank" rel="noopener noreferrer">YnM</a></span>
-        </div>
+    <div class="ynm-footer-strip">
+      <span><?= htmlspecialchars(t('made_with'), ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="ynm-footer-sep" aria-hidden="true">·</span>
+      <span>&copy; 2012 - <?= date('Y') ?> YnM-Go</span>
+      <span class="ynm-footer-sep" aria-hidden="true">·</span>
+      <span>Admin Panel v<?= htmlspecialchars($panelVersion, ENT_QUOTES, 'UTF-8') ?></span>
+      <span class="ynm-footer-sep" aria-hidden="true">·</span>
+      <span><a href="https://ynm.hu" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars(t('powered_by'), ENT_QUOTES, 'UTF-8') ?></a></span>
     </div>
   </footer>
 
@@ -309,7 +352,7 @@ if (!canAccessPage($page)) {
     <div class="modal-content">
       <div class="modal-header">
         <h1 class="modal-title fs-5" id="staticBackdropLabel"><?= htmlspecialchars(t('secure_auth'), ENT_QUOTES, 'UTF-8') ?></h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= htmlspecialchars(t('close'), ENT_QUOTES, 'UTF-8') ?>"></button>
       </div>
       
       <div class="modal-body">
@@ -342,7 +385,33 @@ if (!canAccessPage($page)) {
             
             <div id="loginResult" class="alert alert-dismissible fade" style="display: none;"></div>
           </form>
-          
+
+          <details class="mt-3">
+            <summary class="text-muted small"><?= htmlspecialchars(t('token_recovery_title'), ENT_QUOTES, 'UTF-8') ?></summary>
+            <form id="tokenRecoveryForm" class="mt-2">
+              <div class="mb-2">
+                <input type="password" class="form-control" id="apiToken" autocomplete="off" placeholder="<?= htmlspecialchars(t('token_recovery_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
+              </div>
+              <button type="submit" class="btn btn-outline-warning btn-sm w-100"><?= htmlspecialchars(t('token_recovery_button'), ENT_QUOTES, 'UTF-8') ?></button>
+              <div id="tokenRecoveryResult" class="alert mt-2" style="display:none"></div>
+              <div class="text-muted small mt-1"><?= htmlspecialchars(t('token_recovery_note'), ENT_QUOTES, 'UTF-8') ?></div>
+            </form>
+          </details>
+          <script>
+          document.getElementById('tokenRecoveryForm')?.addEventListener('submit', async function(e){
+            e.preventDefault();
+            const box=document.getElementById('tokenRecoveryResult');
+            const token=document.getElementById('apiToken').value.trim();
+            box.style.display='block'; box.className='alert alert-info mt-2'; box.textContent=<?= json_encode(t('token_recovery_checking'), JSON_UNESCAPED_UNICODE) ?>;
+            try{
+              const r=await fetch('/api/api.php?action=token_recovery&lang=<?= ynm_lang() ?>',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_token:token})});
+              const d=await r.json();
+              document.getElementById('apiToken').value='';
+              box.className='alert mt-2 '+(d.success?'alert-success':'alert-danger');
+              box.textContent=d.message||(d.success?<?= json_encode(t('token_recovery_done'), JSON_UNESCAPED_UNICODE) ?>:<?= json_encode(t('token_recovery_error'), JSON_UNESCAPED_UNICODE) ?>);
+            }catch(err){ box.className='alert alert-danger mt-2'; box.textContent=<?= json_encode(t('token_recovery_network_error'), JSON_UNESCAPED_UNICODE) ?>; }
+          });
+          </script>
           <div class="alert alert-info mt-4">
             <div class="d-flex align-items-start">
               <i class="fas fa-mobile-alt me-3 mt-1"></i>
@@ -371,21 +440,29 @@ if (!canAccessPage($page)) {
   </div>
 </div>
 
-<script src="dist/js/popper.min.js"></script>
-<script src="dist/js/bootstrap.bundle.min.js"></script>
-<script src="dist/js/ynm-full-b-w.js"></script>
-<script src="dist/js/ynm-login.js"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/popper.min.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/bootstrap.bundle.min.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/ynm-full-b-w.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/ynm-login.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 
-<script src="dist/js/ynm-loader.js?v=2"></script>
-<script src="dist/js/ynm-oldal.js"></script>
-<script src="js/main.js"></script>
-<script src="dist/js/chart.js"></script>
-<script src="js/<?= $page ?>.js"></script>
-<script src="dist/js/ynm-mob-link-log.js"></script>
+<script>window.YNM_ASSET_VERSIONS=<?php
+$__av=[];
+foreach (glob(__DIR__.'/css/*.css') ?: [] as $__f) $__av['css/'.basename($__f)]=ynm_asset_version('css/'.basename($__f));
+foreach (glob(__DIR__.'/js/*.js') ?: [] as $__f) $__av['js/'.basename($__f)]=ynm_asset_version('js/'.basename($__f));
+$__av['dist/js/chart.js']=ynm_asset_version('dist/js/chart.js');
+echo json_encode($__av, JSON_UNESCAPED_SLASHES);
+?>;</script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/ynm-loader.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/ynm-oldal.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('js/main.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/chart.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('js/' . $assetPage . '.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<script src="<?= htmlspecialchars(ynm_asset_url('dist/js/ynm-mob-link-log.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 
 
 <?php if (!empty($_GET['oauth_error'])): ?>
 <script>document.addEventListener('DOMContentLoaded',function(){var m=document.getElementById('staticBackdrop');if(m&&window.bootstrap){new bootstrap.Modal(m).show();}});</script>
 <?php endif; ?>
+<?php if (!$isLoggedIn && ($_GET['page'] ?? 'ynm') === 'ynm'): require __DIR__ . '/inc/webhelp-bubble.php'; endif; ?>
 </body>
 </html>

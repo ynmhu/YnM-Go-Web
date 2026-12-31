@@ -1,4 +1,26 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // YnM-Go IRC statisztika (ircSTATS stílusban, csak olvasás)
 // Adatforrás: data/xp_stats.json (bot írja, előnyben), különben data/xp.db
 // xp.db formátum soronként: channel nick xp last_xp_gain msgcount level last_seen
@@ -19,14 +41,16 @@ function xp_excluded_nick(string $nick): bool {
     return ctype_digit($n);
 }
 
-function xp_row($channel, $nick, $xp, $lastGain, $msgs, $level, $lastSeen): ?array {
+function xp_row($channel, $nick, $xp, $lastGain, $msgs, $level, $lastSeen, $server = '', $hours = null): ?array {
     $channel = trim((string)$channel);
     $nick = trim((string)$nick);
     if ($channel === '' || $nick === '') return null;
     // Szerver/szolgáltatás/bot bejegyzések és nem csatorna sorok kiszűrése
     if (!str_starts_with($channel, '#') || xp_excluded_nick($nick)) return null;
     return [
+        'server' => strtolower(trim((string)$server)),
         'channel' => $channel,
+        'hours' => is_array($hours) ? array_map('intval', array_pad(array_slice($hours, 0, 24), 24, 0)) : array_fill(0, 24, 0),
         'nick' => $nick,
         'xp' => (int)$xp,
         'last_xp_gain' => (int)$lastGain,
@@ -69,7 +93,9 @@ function xp_load_json(string $path): ?array {
             $r['last_xp_gain'] ?? $r['last_gain'] ?? 0,
             $r['msgcount'] ?? $r['messages'] ?? $r['message_count'] ?? $r['count'] ?? 0,
             $r['level'] ?? 0,
-            $r['last_seen'] ?? $r['lastseen'] ?? $r['last_active'] ?? 0
+            $r['last_seen'] ?? $r['lastseen'] ?? $r['last_active'] ?? 0,
+            $r['server'] ?? '',
+            $r['hourly_activity'] ?? null
         );
         if ($row) $rows[] = $row;
     };
@@ -117,8 +143,12 @@ function xp_load_db(string $path): ?array {
         if ($line === '' || str_starts_with($line, '# XP Database')) continue;
         $p = preg_split('/\s+/', $line);
         if (!$p || count($p) < 7) continue;
-        // channel nick xp last_xp_gain msgcount level last_seen
-        $row = xp_row($p[0], $p[1], $p[2], $p[3], $p[4], $p[5], $p[6]);
+        // [server|]channel nick xp last_xp_gain msgcount level last_seen
+        $scope = explode('|', $p[0], 2);
+        if (count($scope) === 2) { [$srv, $chan] = $scope; }
+        else { $chan = $p[0]; $srv = strtolower($chan) === '#ynm-go' ? 'ruschat.net' : 'irc.ynm.hu'; }
+        $hours = isset($p[7]) ? explode(',', $p[7]) : null;
+        $row = xp_row($chan, $p[1], $p[2], $p[3], $p[4], $p[5], $p[6], $srv, $hours);
         if ($row) $rows[] = $row;
     }
     return $rows ? [$rows, null, null] : null;
@@ -154,18 +184,35 @@ if (is_array($social)) {
     }
 }
 
-// Csatorna szűrő (top írókhoz)
-$filterChannel = trim((string)($_GET['channel'] ?? ''));
-$channelNames = [];
-foreach ($rows as $r) $channelNames[$r['channel']] = true;
-if ($filterChannel !== '' && !isset($channelNames[$filterChannel])) $filterChannel = '';
+// Szerver+csatorna szűrő: minden szervernek külön stat oldala van.
+// Régi ?channel= link szerver nélkül továbbra is működik (minden szerver).
+$filterChannel = strtolower(trim((string)($_GET['channel'] ?? '')));
+$filterServer = strtolower(trim((string)($_GET['server'] ?? '')));
+$scopeExists = false; $channelExists = false; $serverExists = false;
+foreach ($rows as $r) {
+    if ($r['channel'] === $filterChannel) $channelExists = true;
+    if ($r['server'] === $filterServer) $serverExists = true;
+    if ($r['channel'] === $filterChannel && $r['server'] === $filterServer) $scopeExists = true;
+}
+if ($filterChannel !== '' && !$channelExists) $filterChannel = '';
+if ($filterServer !== '' && !$serverExists) $filterServer = '';
+if ($filterChannel !== '' && $filterServer !== '' && !$scopeExists) { $filterChannel = ''; $filterServer = ''; }
+$isScoped = $filterChannel !== '' || $filterServer !== '';
+$viewRows = array_values(array_filter($rows, fn($r) =>
+    ($filterChannel === '' || $r['channel'] === $filterChannel) &&
+    ($filterServer === '' || $r['server'] === $filterServer)));
+$navRows = $filterServer === '' ? $rows
+    : array_values(array_filter($rows, fn($r) => $r['server'] === $filterServer));
+function stats_url(string $server, string $channel): string {
+    return lang_url('/stats?server=' . urlencode($server) . '&channel=' . urlencode($channel));
+}
 
 // Összesítések
 $totalMsgs = $totalXp = $maxLevel = 0;
 $byNick = [];    // lower nick => összesített
 $byChannel = []; // channel => összesített
 $derivedHourly = array_fill(0, 24, 0);
-foreach ($rows as $r) {
+foreach ($viewRows as $r) {
     $totalMsgs += $r['msgcount'];
     $totalXp += $r['xp'];
     $maxLevel = max($maxLevel, $r['level']);
@@ -180,29 +227,47 @@ foreach ($rows as $r) {
     $byNick[$key]['last_seen'] = max($byNick[$key]['last_seen'], $r['last_seen']);
     $byNick[$key]['channels'][$r['channel']] = true;
 
-    if (!isset($byChannel[$r['channel']])) {
-        $byChannel[$r['channel']] = ['channel' => $r['channel'], 'msgcount' => 0, 'xp' => 0, 'users' => [], 'max_level' => 0];
-    }
-    $byChannel[$r['channel']]['msgcount'] += $r['msgcount'];
-    $byChannel[$r['channel']]['xp'] += $r['xp'];
-    $byChannel[$r['channel']]['users'][$key] = true;
-    $byChannel[$r['channel']]['max_level'] = max($byChannel[$r['channel']]['max_level'], $r['level']);
-
+    $byNick[$key]['channels'][$r['server'] . '|' . $r['channel']] = true;
     $ts = max($r['last_seen'], $r['last_xp_gain']);
     if ($ts > 0) $derivedHourly[(int)date('G', $ts)]++;
+}
+foreach ($navRows as $r) {
+    $ck = $r['server'] . '|' . $r['channel'];
+    if (!isset($byChannel[$ck])) {
+        $byChannel[$ck] = ['server' => $r['server'], 'channel' => $r['channel'], 'msgcount' => 0, 'xp' => 0, 'users' => [], 'max_level' => 0];
+    }
+    $byChannel[$ck]['msgcount'] += $r['msgcount'];
+    $byChannel[$ck]['xp'] += $r['xp'];
+    $byChannel[$ck]['users'][strtolower($r['nick'])] = true;
+    $byChannel[$ck]['max_level'] = max($byChannel[$ck]['max_level'], $r['level']);
+}
+if ($isScoped) {
+    $scopedHourly = array_fill(0, 24, 0);
+    foreach ($viewRows as $r) foreach ($r['hours'] as $h => $v) $scopedHourly[$h] += $v;
+    $hourly = array_sum($scopedHourly) > 0 ? $scopedHourly : $derivedHourly;
 }
 $hourlyFromData = $hourly !== null && array_sum($hourly) > 0;
 if (!$hourlyFromData) $hourly = $derivedHourly;
 $maxHour = max(1, max($hourly));
 
 // Top írók (szűrve vagy összesítve)
-if ($filterChannel !== '') {
+if ($isScoped) {
     $topWriters = [];
-    foreach ($rows as $r) {
-        if ($r['channel'] !== $filterChannel) continue;
+    foreach ($viewRows as $r) {
         $topWriters[] = ['nick' => $r['nick'], 'msgcount' => $r['msgcount'], 'xp' => $r['xp'],
-            'level' => $r['level'], 'last_seen' => $r['last_seen'], 'channels' => [$r['channel'] => true]];
+            'level' => $r['level'], 'last_seen' => $r['last_seen'], 'channels' => [$r['server'] . '|' . $r['channel'] => true]];
     }
+    // ugyanaz a nick egy scope-ban egy sor legyen
+    $merged = [];
+    foreach ($topWriters as $u) {
+        $k = strtolower($u['nick']);
+        if (!isset($merged[$k])) { $merged[$k] = $u; continue; }
+        $merged[$k]['msgcount'] += $u['msgcount'];
+        $merged[$k]['xp'] += $u['xp'];
+        $merged[$k]['level'] = max($merged[$k]['level'], $u['level']);
+        $merged[$k]['last_seen'] = max($merged[$k]['last_seen'], $u['last_seen']);
+    }
+    $topWriters = array_values($merged);
 } else {
     $topWriters = array_values($byNick);
 }
@@ -248,6 +313,9 @@ tr.top1 td{background:rgba(255,193,7,.08)}
 <section class="hero">
   <h1><?= t('stats_hero') ?></h1>
   <p class="lead"><?= e(t('stats_lead')) ?></p>
+  <?php if ($isScoped): ?>
+  <p class="lead"><strong><?= e($filterServer) ?> <?= e($filterChannel) ?></strong></p>
+  <?php endif; ?>
   <?php if ($rows): ?>
   <p class="muted"><?= e(t('data_updated')) ?>: <?= e($generatedAt ? date('Y-m-d H:i:s', $generatedAt) : date('Y-m-d H:i:s')) ?>
     (<?= e(t('source')) ?>: <code><?= e($source) ?></code>)</p>
@@ -267,6 +335,7 @@ tr.top1 td{background:rgba(255,193,7,.08)}
 </div>
 
 
+<?php if (!$isScoped): ?>
 <h2 class="section">🕸️ <?= e(t('social_h')) ?></h2>
 <p class="section-sub"><?= e(t('social_sub')) ?></p>
 <div class="card social-wrap">
@@ -433,16 +502,17 @@ tr.top1 td{background:rgba(255,193,7,.08)}
   resize(); loop();
 })();
 </script>
+<?php endif; ?>
 
 <h2 class="section">🏆 <?= e(t('top_writers')) ?></h2>
-<p class="section-sub"><?= $filterChannel !== ''
-    ? e(sprintf(t('top_writers_chan_sub'), $filterChannel))
+<p class="section-sub"><?= $isScoped
+    ? e(sprintf(t('top_writers_chan_sub'), trim($filterServer . ' ' . $filterChannel)))
     : e(t('top_writers_sub')) ?></p>
 
 <div class="chan-filter">
-  <a href="<?= e(lang_url('/stats')) ?>"<?= $filterChannel === '' ? ' class="active"' : '' ?>><?= e(t('all_channels')) ?></a>
-  <?php foreach (array_slice($channels, 0, 8) as $c): ?>
-  <a href="<?= e(lang_url('/stats?channel=' . urlencode($c['channel']))) ?>"<?= $filterChannel === $c['channel'] ? ' class="active"' : '' ?>><?= e($c['channel']) ?></a>
+  <a href="<?= e(lang_url('/stats')) ?>"<?= !$isScoped ? ' class="active"' : '' ?>><?= e(t('all_channels')) ?></a>
+  <?php foreach (array_slice($channels, 0, 12) as $c): ?>
+  <a href="<?= e(stats_url($c['server'], $c['channel'])) ?>"<?= ($filterChannel === $c['channel'] && $filterServer === $c['server']) ? ' class="active"' : '' ?>><?= e($c['server']) ?> <?= e($c['channel']) ?></a>
   <?php endforeach; ?>
 </div>
 
@@ -481,7 +551,7 @@ tr.top1 td{background:rgba(255,193,7,.08)}
 <div class="card">
   <?php foreach (array_slice($channels, 0, 12) as $c): ?>
   <div class="bar-row">
-    <span><a href="<?= e(lang_url('/stats?channel=' . urlencode($c['channel']))) ?>"><?= e($c['channel']) ?></a></span>
+    <span><a href="<?= e(stats_url($c['server'], $c['channel'])) ?>"><?= e($c['server']) ?> <?= e($c['channel']) ?></a></span>
     <span class="bar-track"><span class="bar-fill" style="display:block;width:<?= max(2, round(100 * $c['msgcount'] / $maxChanMsgs)) ?>%"></span></span>
     <span class="muted"><?= $fmt($c['msgcount']) ?></span>
   </div>
@@ -495,7 +565,7 @@ tr.top1 td{background:rgba(255,193,7,.08)}
   <tbody>
   <?php foreach ($channels as $c): ?>
     <tr>
-      <td><a href="<?= e(lang_url('/stats?channel=' . urlencode($c['channel']))) ?>"><strong><?= e($c['channel']) ?></strong></a></td>
+      <td><a href="<?= e(stats_url($c['server'], $c['channel'])) ?>"><strong><?= e($c['server']) ?> <?= e($c['channel']) ?></strong></a></td>
       <td><?= $fmt($c['msgcount']) ?></td>
       <td><?= $fmt($c['xp']) ?></td>
       <td><?= $fmt(count($c['users'])) ?></td>

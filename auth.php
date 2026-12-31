@@ -1,10 +1,34 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+if (!function_exists('t')) { require_once __DIR__ . '/inc/lang.php'; }
 if (session_status() === PHP_SESSION_NONE) {
 
     $isHttps = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
       || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
 
     // Cookie policy
+    ini_set('session.gc_maxlifetime', (string)SESSION_LIFETIME);
     ini_set('session.cookie_httponly', '1');
     ini_set('session.use_only_cookies', '1');
     ini_set('session.cookie_secure', $isHttps ? '1' : '0');
@@ -43,7 +67,7 @@ function login($username, $password) {
         ]);
         if ($result && isset($result['success']) && $result['success'] === true) {
             establishSessionFromBotResult($result);
-            return ['success' => true, 'message' => 'Login successful'];
+            return ['success' => true, 'message' => t('api_login_success')];
         }
         return [
             'success' => false,
@@ -51,7 +75,7 @@ function login($username, $password) {
         ];
     } catch (Exception $e) {
         error_log("Login error: " . $e->getMessage());
-        return ['success' => false, 'message' => 'Login error: ' . $e->getMessage()];
+        return ['success' => false, 'message' => t('api_login_error_prefix') . $e->getMessage()];
     }
 }
 
@@ -63,7 +87,7 @@ function loginOAuth($username) {
         $result = callBotAPI('POST', '/auth/oauth', ['username' => $username]);
         if ($result && isset($result['success']) && $result['success'] === true) {
             establishSessionFromBotResult($result);
-            return ['success' => true, 'message' => 'OAuth login successful'];
+            return ['success' => true, 'message' => t('api_oauth_login_success')];
         }
         return [
             'success' => false,
@@ -71,7 +95,7 @@ function loginOAuth($username) {
         ];
     } catch (Exception $e) {
         error_log("OAuth login error: " . $e->getMessage());
-        return ['success' => false, 'message' => 'OAuth login error'];
+        return ['success' => false, 'message' => t('api_oauth_login_error')];
     }
 }
 
@@ -128,7 +152,7 @@ function logout() {
     session_unset();
     session_destroy();
 
-    return ['success' => true, 'message' => 'Logged out'];
+    return ['success' => true, 'message' => t('api_logged_out')];
 }
 
 // Jogosultság ellenőrzés oldal eléréséhez
@@ -185,7 +209,7 @@ function requireEffectiveAccess($page) {
     if (!canAccessPageEffective($page)) {
         jsonResponse([
             'success' => false,
-            'error' => 'Access denied. Required effective role not met.'
+            'error' => t('api_access_denied_role')
         ], 403);
     }
 }
@@ -197,14 +221,14 @@ function requireGlobalAccess($page) {
     if (!canAccessPageGlobal($page)) {
         jsonResponse([
             'success' => false,
-            'error' => 'Access denied. Global role required.'
+            'error' => t('api_access_denied_global')
         ], 403);
     }
 }
 // Auth middleware API-hoz
 function requireAuth() {
     if (!isLoggedIn()) {
-        jsonResponse(['success' => false, 'error' => 'Authentication required'], 401);
+        jsonResponse(['success' => false, 'error' => t('api_auth_required')], 401);
     }
 }
 
@@ -213,7 +237,7 @@ function requirePageAccess($page) {
     requireAuth();
 
     if (!canAccessPage($page)) {
-        jsonResponse(['success' => false, 'error' => 'Access denied'], 403);
+        jsonResponse(['success' => false, 'error' => t('api_access_denied')], 403);
     }
 }
 // Új: Effective role lekérése
@@ -347,11 +371,26 @@ function checkSessionTimeout() {
             exit;
         }
 
-        // Session refresh (ha a felénél járunk)
-        $shouldRefresh = ($currentTime - $loginTime) > (SESSION_LIFETIME / 2);
+        // Session refresh (ha a felénél járunk, vagy régi 1 órás cookie migrálása)
+        $shouldRefresh = ($currentTime - $loginTime) > (SESSION_LIFETIME / 2)
+            || empty($_SESSION['cookie_refreshed'])
+            || ($currentTime - (int)$_SESSION['cookie_refreshed']) > 3600;
 
         if ($shouldRefresh) {
-            $_SESSION['login_time'] = $currentTime;
+            if (($currentTime - $loginTime) > (SESSION_LIFETIME / 2)) {
+                $_SESSION['login_time'] = $currentTime;
+            }
+            $_SESSION['cookie_refreshed'] = $currentTime;
+            // Cookie élettartam is csússzon aktivitással (24h idle)
+            if (!headers_sent()) {
+                $isHttps = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
+                  || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+                setcookie(session_name(), session_id(), [
+                  'expires' => $currentTime + SESSION_LIFETIME,
+                  'path' => '/', 'domain' => '.ynm.hu',
+                  'secure' => $isHttps, 'httponly' => true, 'samesite' => 'Lax'
+                ]);
+            }
             error_log("Session refreshed for user: " . ($_SESSION['username'] ?? 'unknown'));
         }
 

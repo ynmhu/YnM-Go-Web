@@ -1,4 +1,27 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // js/ynmchannelstopic.js
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
 // A változót egy IIFE-be csomagoljuk, hogy ne legyen globális
 (function() {
     let topicsData = [];
@@ -37,7 +60,7 @@
 		  if (!btn) return;
 
 		  if (!canEditTopicsGlobally()) {
-			showNotification('⚠️ Csak VIP/Mod/Admin/Owner módosíthatja a topic-ot', 'warning');
+			showNotification('⚠️ ' + YT('topic_only_vip'), 'warning');
 			return;
 		  }
 
@@ -57,7 +80,7 @@
 		  const id = parseInt(document.getElementById('editTopicChannelId').value, 10);
 		  if (!id) return;
 
-		  if (!confirm('Biztosan törlöd a topicot?')) return;
+		  if (!confirm(YT('topic_delete_confirm'))) return;
 
 		  await saveTopic(id, '');
 		  closeModal('editTopicModal');
@@ -68,7 +91,7 @@
     async function loadChannelTopics() {
         const tbody = document.getElementById('channelsTopicTableBody');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6">' + YT('loading') + '</td></tr>';
         
         try {
             const result = await apiCall('channels_topic', {}, 'GET');
@@ -84,10 +107,10 @@
                     countElement.textContent = `${withTopicCount} / ${totalCount}`;
                 }
             } else {
-                tbody.innerHTML = '<tr><td colspan="5" class="error">Failed to load topics</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="error">' + YT('topic_load_failed') + '</td></tr>';
             }
         } catch (error) {
-            tbody.innerHTML = '<tr><td colspan="5" class="error">Error loading topics</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="error">' + YT('topic_load_error') + '</td></tr>';
             console.error('Error loading topics:', error);
         }
     }
@@ -98,7 +121,7 @@
 	  if (!tbody) return;
 
 	  if (!topics || topics.length === 0) {
-		tbody.innerHTML = '<tr><td colspan="6">No channels found</td></tr>';
+		tbody.innerHTML = '<tr><td colspan="6">' + YT('topic_none') + '</td></tr>';
 		return;
 	  }
 
@@ -123,8 +146,8 @@
 			${
 			  canEdit
 				? `<button class="btn btn-secondary btn-sm js-edit-topic"
-						   data-id="${topic.id}">✏️ Edit</button>`
-				: `<span class="muted" title="Csak VIP/Mod/Admin/Owner módosíthatja">Nincs jog</span>`
+						   data-id="${topic.id}">✏️ ${YT('c_edit')}</button>`
+				: `<span class="muted" title="${YT('topic_only_vip')}">${YT('c_no_permission')}</span>`
 			}
 		  </td>
 		`;
@@ -143,7 +166,7 @@
             }, 'POST');
             
             if (result.success) {
-                let message = '✅ Topic updated';
+                let message = '✅ ' + YT('topic_updated');
                 if (result.bot_action && result.bot_action.message) {
                     message += '\n🤖 ' + result.bot_action.message;
                 }
@@ -155,16 +178,16 @@
                     loadChannelTopics();
                 }, 1000);
             } else {
-                showNotification('❌ ' + (result.error || 'Update failed'), 'error');
+                showNotification('❌ ' + (result.error || YT('topic_update_failed')), 'error');
                 loadChannelTopics();
             }
         } catch (error) {
             const msg = String(error.message || error);
             
-            if (msg.includes('403') || msg.includes('Unauthorized')) {
-                showNotification('⚠️ Csak VIP/Mod/Admin/Owner módosíthatja a topic-ot', 'warning');
+            if (msg.includes('403')) {
+                showNotification('⚠️ ' + YT('topic_only_vip'), 'warning');
             } else {
-                showNotification('❌ Hiba: ' + msg, 'error');
+                showNotification('❌ ' + YT('c_error') + ': ' + msg, 'error');
             }
             loadChannelTopics();
         }
@@ -172,7 +195,7 @@
 function openEditModal(channelId) {
   const item = topicsData.find(t => Number(t.id) === Number(channelId));
   if (!item) {
-    showNotification('Channel not found', 'error');
+    showNotification(YT('topic_channel_not_found'), 'error');
     return;
   }
 
@@ -203,20 +226,20 @@ async function saveTopic(channelId, topicValue) {
     }, 'POST');
 
     if (result.success) {
-      let message = topicValue ? '✅ Topic updated' : '✅ Topic cleared';
+      let message = '✅ ' + YT(topicValue ? 'topic_updated' : 'topic_cleared');
       if (result.bot_action?.message) message += '\n🤖 ' + result.bot_action.message;
 
       showNotification(message, 'success');
       await loadChannelTopics();
     } else {
-      showNotification('❌ ' + (result.error || 'Update failed'), 'error');
+      showNotification('❌ ' + (result.error || YT('topic_update_failed')), 'error');
     }
   } catch (error) {
     const msg = String(error.message || error);
-    if (msg.includes('403') || msg.includes('Unauthorized')) {
-      showNotification('⚠️ Csak VIP/Mod/Admin/Owner módosíthatja a topic-ot', 'warning');
+    if (msg.includes('403')) {
+      showNotification('⚠️ ' + YT('topic_only_vip'), 'warning');
     } else {
-      showNotification('❌ Hiba: ' + msg, 'error');
+      showNotification('❌ ' + YT('c_error') + ': ' + msg, 'error');
     }
   }
 }
@@ -233,7 +256,8 @@ async function saveTopic(channelId, topicValue) {
         const select = document.getElementById('clearTopicChannelSelect');
         if (!select) return;
         
-        select.innerHTML = '<option value="">-- Select Channel --</option>';
+        select.innerHTML = '<option value=""></option>';
+        select.firstChild.textContent = YT('topic_select_option');
         
         topicsData.forEach(topic => {
             if (topic.current_topic && topic.current_topic.trim() !== '') {
@@ -253,11 +277,11 @@ async function saveTopic(channelId, topicValue) {
             
             const channelId = document.getElementById('clearTopicChannelSelect')?.value;
             if (!channelId) {
-                showNotification('Please select a channel', 'error');
+                showNotification(YT('topic_select_required'), 'error');
                 return;
             }
             
-            if (!confirm('Are you sure you want to clear the topic for this channel?')) {
+            if (!confirm(YT('topic_clear_confirm'))) {
                 return;
             }
             
@@ -268,7 +292,7 @@ async function saveTopic(channelId, topicValue) {
                 }, 'POST');
                 
                 if (result.success) {
-                    let message = '✅ Topic cleared successfully';
+                    let message = '✅ ' + YT('topic_cleared');
                     if (result.bot_action && result.bot_action.message) {
                         message += '\n🤖 ' + result.bot_action.message;
                     }
@@ -277,10 +301,10 @@ async function saveTopic(channelId, topicValue) {
                     clearTopicForm.reset();
                     loadChannelTopics();
                 } else {
-                    showNotification(result.error || 'Clear failed', 'error');
+                    showNotification(result.error || YT('topic_clear_failed'), 'error');
                 }
             } catch (err) {
-                showNotification('Error: ' + err.message, 'error');
+                showNotification(YT('c_error') + ': ' + err.message, 'error');
                 console.error('Clear topic error:', err);
             }
         };

@@ -1,4 +1,26 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // YnM-Go TopMedia - publikus aktivitási statisztika (csak olvasás)
 // A régi oldal (botregi/oldalak/topmedia.php) lekérdezései, javított DB útvonallal.
 require __DIR__ . '/inc/site.php';
@@ -31,25 +53,25 @@ try {
         $monthlyStats[$row['month']][$row['status']] = (int)$row['count'];
     }
 } catch (Throwable $ex) {
-    $dbError = 'A statisztika adatbázisa jelenleg nem érhető el.';
+    $dbError = t('top_db_error');
 }
 $maxTop = $topUsers ? max(1, (int)$topUsers[0]['total_logins']) : 1;
 $months = array_slice($monthlyStats, -12, 12, true);
 $maxMonth = 1;
 foreach ($months as $m) $maxMonth = max($maxMonth, (int)($m['online'] ?? 0) + (int)($m['offline'] ?? 0));
 
-site_header('TopMedia', 'topmedia');
+site_header(t('nav_topmedia'), 'topmedia');
 ?>
 <section class="hero">
   <h1>Top<span class="grad">Media</span></h1>
-  <p class="lead">Aktivitási statisztika: kik a legaktívabbak, és hogyan alakul a forgalom hónapról hónapra. Frissítve: <?= e(date('Y-m-d H:i:s')) ?></p>
+  <p class="lead"><?= e(sprintf(t('top_lead'), date('Y-m-d H:i:s'))) ?></p>
 </section>
 
 <?php if ($dbError): ?>
-  <div class="card"><h3>Nem elérhető</h3><p><?= e($dbError) ?> Próbáld újra kicsit később.</p></div>
+  <div class="card"><h3><?= e(t('top_unavailable')) ?></h3><p><?= e($dbError) ?> <?= e(t('top_try_later')) ?></p></div>
 <?php else: ?>
-<h2 class="section">Top 10 felhasználó</h2>
-<p class="section-sub">Összesített aktivitás alapján.</p>
+<h2 class="section"><?= e(t('top10_h')) ?></h2>
+<p class="section-sub"><?= e(t('top10_sub')) ?></p>
 <div class="card">
   <?php foreach ($topUsers as $u): ?>
   <div class="bar-row">
@@ -58,11 +80,11 @@ site_header('TopMedia', 'topmedia');
     <span class="muted"><?= e(number_format((int)$u['total_logins'], 0, ',', ' ')) ?></span>
   </div>
   <?php endforeach; ?>
-  <?php if (!$topUsers): ?><p class="muted">Még nincs adat.</p><?php endif; ?>
+  <?php if (!$topUsers): ?><p class="muted"><?= e(t('top_no_data')) ?></p><?php endif; ?>
 </div>
 
-<h2 class="section">Havi aktivitás</h2>
-<p class="section-sub">Az utolsó 12 hónap összesített aktivitása.</p>
+<h2 class="section"><?= e(t('top_monthly_h')) ?></h2>
+<p class="section-sub"><?= e(t('top_monthly_sub')) ?></p>
 <div class="card">
   <?php foreach ($months as $month => $m): $total = (int)($m['online'] ?? 0) + (int)($m['offline'] ?? 0); ?>
   <div class="bar-row">
@@ -71,13 +93,13 @@ site_header('TopMedia', 'topmedia');
     <span class="muted"><?= e(number_format($total, 0, ',', ' ')) ?></span>
   </div>
   <?php endforeach; ?>
-  <?php if (!$months): ?><p class="muted">Még nincs adat.</p><?php endif; ?>
+  <?php if (!$months): ?><p class="muted"><?= e(t('top_no_data')) ?></p><?php endif; ?>
 </div>
 
-<h2 class="section">Összes felhasználó</h2>
-<p class="section-sub"><?= count($allStats) ?> felhasználó aktivitása.</p>
+<h2 class="section"><?= e(t('top_all_h')) ?></h2>
+<p class="section-sub"><?= e(sprintf(t('top_all_sub'), count($allStats))) ?></p>
 <div class="table-wrap"><table>
-  <thead><tr><th>#</th><th>Felhasználó</th><th>Utolsó aktivitás</th><th>Utolsó online</th><th>Utolsó offline</th><th>Aktív napok</th><th>Összes aktivitás</th></tr></thead>
+  <thead><tr><th>#</th><th><?= e(t('top_col_user')) ?></th><th><?= e(t('top_col_last_activity')) ?></th><th><?= e(t('top_col_last_online')) ?></th><th><?= e(t('top_col_last_offline')) ?></th><th><?= e(t('top_col_active_days')) ?></th><th><?= e(t('top_col_total')) ?></th></tr></thead>
   <tbody>
   <?php foreach ($allStats as $i => $a): ?>
     <tr>
@@ -90,7 +112,7 @@ site_header('TopMedia', 'topmedia');
       <td><?= e(number_format((int)$a['total_logins'], 0, ',', ' ')) ?></td>
     </tr>
   <?php endforeach; ?>
-  <?php if (!$allStats): ?><tr><td colspan="7" class="muted">Még nincs adat.</td></tr><?php endif; ?>
+  <?php if (!$allStats): ?><tr><td colspan="7" class="muted"><?= e(t('top_no_data')) ?></td></tr><?php endif; ?>
   </tbody>
 </table></div>
 <?php endif; ?>

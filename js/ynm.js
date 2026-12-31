@@ -1,3 +1,26 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
+
 // bot-stats.js// bot-stats.js
 
 if (window.ynmBotStatsLoaded) {
@@ -9,7 +32,7 @@ if (window.ynmBotStatsLoaded) {
 
 // A többi kód FOLYTATÓDIK normálisan...
 let lastUpdate = null;
-const MANUAL_COOLDOWN_MS = 1 * 60 * 1000;
+const MANUAL_COOLDOWN_MS = 5 * 1000; // valós idejű státusz (volt 60s, 2026-12-30)
 const LS_KEY_LAST_MANUAL = 'botStats:lastManualRefreshAt';
 function botStatsDomReady() {
   return !!(document.getElementById('refreshBtn') && document.getElementById('botName'));
@@ -28,7 +51,7 @@ function msToMinSec(ms) {
   const s = Math.ceil(ms / 1000);
   const m = Math.floor(s / 60);
   const r = s % 60;
-  return m > 0 ? `${m}p ${r}mp` : `${r}mp`;
+  return m > 0 ? YTF('status2_min_sec', {m: m, s: r}) : YTF('status2_sec_only', {s: r});
 }
 
 function addChannelsStyles() {
@@ -121,7 +144,7 @@ function formatArray(arr, options = {}) {
             
             // Add indicator if there are more items
             if (maxItems > 0 && arrayData.length > maxItems) {
-                return formatted + ` <span class="more-items">... (+${arrayData.length - maxItems} több)</span>`;
+                return formatted + ' <span class="more-items">' + YTF('status2_more_items', {count: arrayData.length - maxItems}) + '</span>';
             }
             
             return formatted;
@@ -210,7 +233,7 @@ async function loadBotStats(source = 'auto') {
 
       if (elapsed < MANUAL_COOLDOWN_MS) {
         const waitMs = MANUAL_COOLDOWN_MS - elapsed;
-        showNotification(`Csak 1 percenként frissíthetsz. Várj még: ${msToMinSec(waitMs)}`, 'warning');
+        showNotification(YTF('status2_refresh_wait', {wait: msToMinSec(waitMs)}), 'warning');
         return;
       }
 
@@ -230,7 +253,7 @@ async function loadBotStats(source = 'auto') {
         // Bot offline állapot beállítása
         const statusEl = document.getElementById('botStatus');
         if (statusEl) {
-          statusEl.textContent = 'BOT OFFLINE';
+          statusEl.textContent = YT('status2_bot_offline');
           statusEl.className = 'status offline';
         }
         
@@ -239,17 +262,17 @@ async function loadBotStats(source = 'auto') {
                           'botMemory', 'botCPU', 'botThreads', 'serverUptime'];
         elements.forEach(id => {
           const el = document.getElementById(id);
-          if (el) el.textContent = 'OFFLINE';
+          if (el) el.textContent = YT('status2_offline_word');
         });
         
         // JAVÍTÁS: Nem error, hanem info notification
         if (source === 'manual') {
-          showNotification('🤖 Bot jelenleg offline vagy karbantartás alatt', 'info');
+          showNotification(YT('status2_bot_offline_maint'), 'info');
         }
         return;
       }
       
-      throw new Error(response?.error || 'API hiba');
+      throw new Error(response?.error || YT('status2_api_error'));
     }
 
     updateAllBotStats(response.stats);
@@ -268,7 +291,7 @@ async function loadBotStats(source = 'auto') {
     
     // Sikeres frissítés jelzése manuális esetén
     if (source === 'manual') {
-      showNotification('Adatok sikeresen frissítve!', 'success');
+      showNotification(YT('status2_data_refreshed'), 'success');
     }
 
   } catch (error) {
@@ -278,9 +301,9 @@ async function loadBotStats(source = 'auto') {
     if (error.message.includes('Failed to fetch') || 
         error.message.includes('Network') ||
         error.message.includes('500')) {
-      showNotification('🤖 OFFLINE', 'info');
+      showNotification('🤖 ' + YT('status2_offline_word'), 'info');
     } else {
-      showNotification(`Hiba: ${error.message}`, 'error');
+      showNotification(YTF('status2_error_msg', {error: error.message}), 'error');
     }
   }
 }
@@ -321,10 +344,10 @@ function updateAllBotStats(stats) {
 
     const statusEl = document.getElementById('botStatus');
     if (Number(stats.connected) === 1) {
-        statusEl.textContent = 'ONLINE';
+        statusEl.textContent = YT('status2_online_word');
         statusEl.className = 'status online';
     } else {
-        statusEl.textContent = 'RESTARTING';
+        statusEl.textContent = YT('status2_restarting_word');
         statusEl.className = 'status offline';
     }
 
@@ -352,7 +375,7 @@ function updateAllBotStats(stats) {
     const channelArray = channels ? channels.split(',').filter(Boolean) : [];
     const channelCount = channelArray.length;
     
-    document.getElementById('botChannels').textContent = `${channelCount} db`;
+    document.getElementById('botChannels').textContent = YTF('status2_channels_count', {count: channelCount});
     
 	const container = document.getElementById('botChannelsList');
 
@@ -362,7 +385,7 @@ function updateAllBotStats(stats) {
 			const channelName = ch.trim().replace(/^#+/, '');
 			const channelUrl = `https://irc.ynm.hu/#${channelName}`;
 			
-			return `<a href="${channelUrl}" target="_blank"  rel="noopener noreferrer" class="channel-badge" title="${channelName} csatorna megnyitása">#️⃣${channelName}</a>`;
+			return `<a href="${channelUrl}" target="_blank"  rel="noopener noreferrer" class="channel-badge" title="${YTF('status2_open_channel_title', {channel: channelName})}">#️⃣${channelName}</a>`;
 		}).join('');
 		
 		container.innerHTML = formatted;
@@ -445,7 +468,7 @@ function updateAllBotStats(stats) {
     document.getElementById('botTotalUsers').textContent = totalUsers;
     document.getElementById('botValue').textContent = stats.value ?? '0';
     document.getElementById('botLastUpdated').textContent =
-        stats.last_updated ? new Date(stats.last_updated).toLocaleString('hu-HU') : 'N/A';
+        stats.last_updated ? new Date(stats.last_updated).toLocaleString(({hu:'hu-HU',ro:'ro-RO',en:'en-GB',ru:'ru-RU'}[document.documentElement.lang]||'en-GB')) : 'N/A';
 }
 
 function initBotStatsPage() {
@@ -528,7 +551,7 @@ class TrafficChart {
             }
             
             const script = document.createElement('script');
-            script.src = 'dist/js/chart.js';
+            script.src = 'dist/js/chart.js?v=' + ((window.YNM_ASSET_VERSIONS||{})['dist/js/chart.js']||'1');
             script.onload = () => {
                 //console.log('✅ Chart.js loaded');
                 resolve();
@@ -710,19 +733,19 @@ class TrafficChart {
             <div class="traffic-chart-container">
                 <div class="traffic-header">
                     <div class="header-left">
-                        <h3>🌐 Hálózati Forgalom</h3>
-                        <p class="subtitle">Szerver uptime: ${this.serverUptime} • Valós adatok</p>
+                        <h3>🌐 ${YT('net_title')}</h3>
+                        <p class="subtitle">${YTF('net_subtitle', {uptime: this.serverUptime})}</p>
                     </div>
                     <div class="header-stats">
                         <div class="stat-box upload-stat">
-                            <span class="stat-label">Feltöltés</span>
+                            <span class="stat-label">${YT('net_upload')}</span>
                             <span class="stat-value">${uploadGB.toFixed(1)} GB</span>
-                            <small class="stat-sub">${uploadPerHour.toFixed(2)} GB/óra</small>
+                            <small class="stat-sub">${YTF('net_gb_per_hour', {value: uploadPerHour.toFixed(2)})}</small>
                         </div>
                         <div class="stat-box download-stat">
-                            <span class="stat-label">Letöltés</span>
+                            <span class="stat-label">${YT('net_download')}</span>
                             <span class="stat-value">${downloadGB.toFixed(1)} GB</span>
-                            <small class="stat-sub">${downloadPerHour.toFixed(2)} GB/óra</small>
+                            <small class="stat-sub">${YTF('net_gb_per_hour', {value: downloadPerHour.toFixed(2)})}</small>
                         </div>
                     </div>
                 </div>
@@ -734,15 +757,15 @@ class TrafficChart {
                     
                     <div class="traffic-summary">
                         <div class="summary-item">
-                            <span class="summary-label">Összes forgalom</span>
+                            <span class="summary-label">${YT('net_total_traffic')}</span>
                             <span class="summary-value">${totalGB.toFixed(1)} GB</span>
                         </div>
                         <div class="summary-item">
-                            <span class="summary-label">Feltöltés/Letöltés</span>
+                            <span class="summary-label">${YT('net_upload_download')}</span>
                             <span class="summary-value">${ratio}:1</span>
                         </div>
                         <div class="summary-item">
-                            <span class="summary-label">Átlag óránként</span>
+                            <span class="summary-label">${YT('net_avg_per_hour')}</span>
                             <span class="summary-value">${totalPerHour.toFixed(1)} GB</span>
                         </div>
                     </div>
@@ -752,15 +775,15 @@ class TrafficChart {
                     <div class="legend">
                         <div class="legend-item">
                             <div class="legend-color" style="background: #3B82F6;"></div>
-                            <span>Feltöltés</span>
+                            <span>${YT('net_upload')}</span>
                         </div>
                         <div class="legend-item">
                             <div class="legend-color" style="background: #EF4444;"></div>
-                            <span>Letöltés</span>
+                            <span>${YT('net_download')}</span>
                         </div>
                     </div>
                     <div class="chart-note">
-                        <small><i>Valós adatok • Uptime: ${totalHours.toFixed(1)} óra</i></small>
+                        <small><i>${YTF('net_real_data_note', {hours: totalHours.toFixed(1)})}</i></small>
                     </div>
                 </div>
             </div>
@@ -849,7 +872,7 @@ requestAnimationFrame(() => {
             labels,
             datasets: [
                 {
-                    label: 'Feltöltés',
+                    label: YT('net_upload'),
                     data: uploadData,
                     borderColor: '#3B82F6',
                     backgroundColor: 'rgba(59, 130, 246, 0.05)',
@@ -858,7 +881,7 @@ requestAnimationFrame(() => {
                     tension: 0.4
                 },
                 {
-                    label: 'Letöltés',
+                    label: YT('net_download'),
                     data: downloadData,
                     borderColor: '#EF4444',
                     backgroundColor: 'rgba(239, 68, 68, 0.05)',
@@ -940,8 +963,8 @@ requestAnimationFrame(() => {
         
         if (uploadStat) uploadStat.textContent = `${uploadGB.toFixed(1)} GB`;
         if (downloadStat) downloadStat.textContent = `${downloadGB.toFixed(1)} GB`;
-        if (uploadSub) uploadSub.textContent = `${uploadPerHour.toFixed(2)} GB/óra`;
-        if (downloadSub) downloadSub.textContent = `${downloadPerHour.toFixed(2)} GB/óra`;
+        if (uploadSub) uploadSub.textContent = YTF('net_gb_per_hour', {value: uploadPerHour.toFixed(2)});
+        if (downloadSub) downloadSub.textContent = YTF('net_gb_per_hour', {value: downloadPerHour.toFixed(2)});
         
         // Chart frissítése
         const datasets = this.chart.data.datasets;

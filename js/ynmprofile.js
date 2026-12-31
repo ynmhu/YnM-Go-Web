@@ -1,4 +1,27 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // js/ynmprofile.js - Profile oldal logika
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
 (function() {
   'use strict';
   
@@ -117,15 +140,15 @@
     if (/[^a-zA-Z0-9]/.test(password)) score += 20;
     score = Math.min(100, score);
 
-    let color = '#dc3545', text = 'Very weak';
-    if (score >= 80) { color = '#28a745'; text = 'Strong'; }
-    else if (score >= 60) { color = '#17a2b8'; text = 'Good'; }
-    else if (score >= 40) { color = '#ffc107'; text = 'Fair'; }
-    else if (score >= 20) { color = '#fd7e14'; text = 'Weak'; }
+    let color = '#dc3545', text = YT('prof_strength_very_weak');
+    if (score >= 80) { color = '#28a745'; text = YT('prof_strength_strong'); }
+    else if (score >= 60) { color = '#17a2b8'; text = YT('prof_strength_good'); }
+    else if (score >= 40) { color = '#ffc107'; text = YT('prof_strength_fair'); }
+    else if (score >= 20) { color = '#fd7e14'; text = YT('prof_strength_weak'); }
 
     strengthBar.style.width = score + '%';
     strengthBar.style.backgroundColor = color;
-    strengthText.textContent = `Password strength: ${text}`;
+    strengthText.textContent = YTF('prof_password_strength', {text: text});
     strengthText.style.color = color;
   }
 
@@ -140,17 +163,17 @@
     const confirmPassword = document.getElementById('confirmPassword').value;
     
     if (!currentPassword) {
-      showNotification('Please enter your current password', 'error');
+      showNotification(YT('prof_enter_current_pw'), 'error');
       return;
     }
     
     if (newPassword.length < 8) {
-      showNotification('New password must be at least 8 characters long', 'error');
+      showNotification(YT('prof_pw_min_length'), 'error');
       return;
     }
     
     if (newPassword !== confirmPassword) {
-      showNotification('New passwords do not match', 'error');
+      showNotification(YT('prof_pw_mismatch'), 'error');
       return;
     }
     
@@ -158,7 +181,7 @@
     const strengthPercent = strengthBar ? parseInt(strengthBar.style.width) || 0 : 0;
     
     if (strengthPercent < 40) {
-      if (!confirm('Your password is weak. Are you sure you want to use it?')) {
+      if (!confirm(YT('prof_pw_weak_confirm'))) {
         return;
       }
     }
@@ -188,22 +211,22 @@
     if (!passwordChangeData) return;
     
     try {
-      showNotification('Changing password...', 'info');
+      showNotification(YT('prof_changing_password'), 'info');
       
       const result = await apiCall('profile_change_password', passwordChangeData, 'POST');
       
       if (result.success) {
-        showNotification('Password changed successfully! Please log in again.', 'success');
+        showNotification(YT('prof_pw_changed_relogin'), 'success');
         resetPasswordForm();
         closeConfirmPasswordModal();
         setTimeout(() => {
           window.location.href = 'panel.php?message=password_changed';
         }, 3000);
       } else {
-        showNotification(result.error || 'Failed to change password', 'error');
+        showNotification(result.error || YT('prof_failed_change_pw'), 'error');
       }
     } catch (error) {
-      showNotification('Error changing password: ' + error.message, 'error');
+      showNotification(YTF('prof_error_changing_pw', {error: error.message}), 'error');
     }
   }
 
@@ -226,28 +249,28 @@
     };
     
     if (profileData.email && !isValidEmail(profileData.email)) {
-      showNotification('Please enter a valid email address', 'error');
+      showNotification(YT('prof_valid_email'), 'error');
       return;
     }
     
     if (profileData.website && !isValidUrl(profileData.website)) {
-      showNotification('Please enter a valid website URL', 'error');
+      showNotification(YT('prof_valid_website'), 'error');
       return;
     }
     
     try {
-      showNotification('Updating profile...', 'info');
+      showNotification(YT('prof_updating_profile'), 'info');
       const result = await apiCall('profile_update', profileData, 'PUT');
       
       if (result.success) {
-        showNotification('Profile updated successfully!', 'success');
+        showNotification(YT('prof_profile_updated'), 'success');
         setTimeout(() => loadProfile(), 500);
       } else {
-        showNotification(result.error || 'Failed to update profile', 'error');
+        showNotification(result.error || YT('prof_failed_update_profile'), 'error');
       }
     } catch (error) {
       console.error('Profile update error:', error);
-      showNotification('Failed to update profile: ' + error.message, 'error');
+      showNotification(YTF('prof_failed_update_profile_msg', {error: error.message}), 'error');
     }
   }
 
@@ -279,7 +302,7 @@
         strengthBar.style.backgroundColor = '#dc3545';
       }
       if (strengthText) {
-        strengthText.textContent = 'Password strength: very weak';
+        strengthText.textContent = YTF('prof_password_strength', {text: YT('prof_strength_very_weak')});
         strengthText.style.color = '#666';
       }
     }
@@ -296,12 +319,12 @@
         document.getElementById('generatedPassword').textContent = result.password;
         document.getElementById('generatedPasswordExpiry').textContent = result.expires_in;
         openModal('generatedPasswordModal');
-        showNotification('Password generated successfully', 'success');
+        showNotification(YT('prof_generate_success'), 'success');
       } else {
-        showNotification(result.error || 'Failed to generate password', 'error');
+        showNotification(result.error || YT('prof_failed_generate'), 'error');
       }
     } catch (error) {
-      showNotification('Failed to generate password', 'error');
+      showNotification(YT('prof_failed_generate'), 'error');
     }
   }
 
@@ -312,7 +335,7 @@
   function copyGeneratedPassword() {
     const password = document.getElementById('generatedPassword').textContent;
     copyToClipboard(password);
-    showNotification('Password copied to clipboard', 'success');
+    showNotification(YT('prof_copied'), 'success');
   }
 
   // =====================
@@ -322,7 +345,7 @@
     const container = document.getElementById('recentActivity');
     
     if (!activities || activities.length === 0) {
-      container.innerHTML = '<p style="color: #666;">No recent activity</p>';
+      container.innerHTML = '<p style="color: #666;">' + YT('prof_no_recent') + '</p>';
       return;
     }
     
@@ -334,7 +357,7 @@
       
       item.innerHTML = `
         <span class="activity-icon">${activity.action}</span>
-        <span class="activity-details">${sanitizeInput(activity.details || 'No details')}</span>
+        <span class="activity-details">${sanitizeInput(activity.details || YT('prof_no_details'))}</span>
         <span class="activity-time">${formatDate(activity.timestamp)}</span>
       `;
       
@@ -389,10 +412,10 @@
         const roleEl = document.getElementById('profileRole');
         
         if (usernameEl) usernameEl.textContent = user.nick;
-        if (roleEl) roleEl.textContent = 'Role: ' + user.role.toUpperCase();
+        if (roleEl) roleEl.textContent = YTF('prof_role_value', {role: user.role.toUpperCase()});
         
         // Avatar
-        updateAvatarDisplay(user.avatar_url, user.avatar_type, user.nick);
+        updateAvatarDisplay(user.avatar_url, user.avatar_type, user.nick, user.email);
         
         // Form fields
         const fields = {
@@ -416,7 +439,7 @@
         // Privacy info
         const privacyFields = {
           profileHostmask: user.hostmask,
-          profileAddedBy: user.added_by || 'N/A',
+          profileAddedBy: user.added_by || YT('prof_na'),
           profileCreatedAt: formatDate(user.created_at)
         };
         
@@ -442,24 +465,39 @@
           renderRecentActivity(result.recent_activity);
         }
       } else {
-        showNotification('Failed to load profile', 'error');
+        showNotification(YT('prof_failed_load_profile'), 'error');
       }
     } catch (error) {
       console.error('Profile load error:', error);
-      showNotification('Failed to load profile', 'error');
+      showNotification(YT('prof_failed_load_profile'), 'error');
     }
   }
 
   // =====================
   // AVATAR DISPLAY
   // =====================
-  function updateAvatarDisplay(avatarUrl, avatarType, userNick) {
+  function updateAvatarDisplay(avatarUrl, avatarType, userNick, userEmail) {
     const avatarContainer = document.getElementById('profileAvatar');
     if (!avatarContainer) return;
 
     const timestamp = new Date().getTime();
 
-    if (avatarType === 'upload' && avatarUrl) {
+    if (avatarType === 'gravatar' && userEmail) {
+      // Gravatar: SHA-256 of the trimmed lower-case email (current spec).
+      const show = function (hash) {
+        avatarContainer.innerHTML = '<img src="https://www.gravatar.com/avatar/' + hash +
+          '?s=160&d=identicon" alt="' + userNick +
+          '" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">';
+      };
+      if (window.crypto && crypto.subtle) {
+        crypto.subtle.digest('SHA-256', new TextEncoder().encode(userEmail.trim().toLowerCase()))
+          .then(function (buf) {
+            show(Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''));
+          }).catch(function () { avatarContainer.textContent = getInitials(userNick); });
+      } else {
+        avatarContainer.textContent = getInitials(userNick);
+      }
+    } else if (avatarType === 'upload' && avatarUrl) {
       const fullUrl = avatarUrl.startsWith('http') 
         ? avatarUrl 
         : `${window.location.origin}${avatarUrl}`;
@@ -492,18 +530,18 @@
     const file = fileInput?.files?.[0];
     
     if (!file) {
-      showNotification('Please select an image file', 'error');
+      showNotification(YT('prof_select_image'), 'error');
       return;
     }
     
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
-      showNotification('Invalid file type. Only JPG, PNG, GIF, WEBP allowed', 'error');
+      showNotification(YT('prof_invalid_file_type_types'), 'error');
       return;
     }
     
     if (file.size > 5 * 1024 * 1024) {
-      showNotification('File too large. Maximum 5MB allowed', 'error');
+      showNotification(YT('prof_file_too_large_max'), 'error');
       return;
     }
     
@@ -511,7 +549,7 @@
     formData.append('avatar', file);
     
     try {
-      showNotification('Uploading avatar...', 'info');
+      showNotification(YT('prof_uploading_avatar'), 'info');
       
       const response = await fetch('/api/api.php?action=profile_upload_avatar', {
         method: 'POST',
@@ -526,11 +564,11 @@
         result = JSON.parse(text);
       } catch (e) {
         console.error('Invalid JSON:', text);
-        throw new Error('Server returned invalid JSON');
+        throw new Error(YT('prof_invalid_json'));
       }
       
       if (result.success) {
-        showNotification('Avatar uploaded successfully!', 'success');
+        showNotification(YT('prof_avatar_uploaded'), 'success');
         closeAvatarModal();
         
         if (result.avatar_url) {
@@ -540,11 +578,11 @@
         
         setTimeout(() => loadProfile(), 500);
       } else {
-        showNotification(result.error || 'Failed to upload avatar', 'error');
+        showNotification(result.error || YT('prof_failed_upload_avatar'), 'error');
       }
     } catch (error) {
       console.error('Upload error:', error);
-      showNotification('Failed to upload avatar: ' + error.message, 'error');
+      showNotification(YTF('prof_failed_upload_avatar_msg', {error: error.message}), 'error');
     }
   }
 
@@ -603,14 +641,14 @@
 
     const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!allowed.includes(file.type)) {
-      showNotification('Invalid file type', 'error');
+      showNotification(YT('prof_invalid_file_type'), 'error');
       e.target.value = '';
       preview.innerHTML = '';
       return;
     }
     
     if (file.size > 5 * 1024 * 1024) {
-      showNotification('File too large', 'error');
+      showNotification(YT('prof_file_too_large'), 'error');
       e.target.value = '';
       preview.innerHTML = '';
       return;
@@ -618,7 +656,7 @@
 
     const reader = new FileReader();
     reader.onload = function(ev) {
-      preview.innerHTML = `<img src="${ev.target.result}" alt="Preview" style="max-width:200px;max-height:200px;border-radius:8px;border:2px solid #e0e0e0;">`;
+      preview.innerHTML = `<img src="${ev.target.result}" alt="${YT('prof_preview_alt')}" style="max-width:200px;max-height:200px;border-radius:8px;border:2px solid #e0e0e0;">`;
     };
     reader.readAsDataURL(file);
   }
@@ -631,18 +669,18 @@
       await uploadAvatar();
     } else {
       try {
-        showNotification('Updating avatar type...', 'info');
+        showNotification(YT('prof_updating_avatar_type'), 'info');
         const result = await apiCall('profile_update_avatar', { avatar_type: avatarType }, 'PUT');
         
         if (result.success) {
-          showNotification('Avatar type updated successfully', 'success');
+          showNotification(YT('prof_avatar_type_updated'), 'success');
           closeAvatarModal();
           setTimeout(() => loadProfile(), 300);
         } else {
-          showNotification(result.error || 'Failed to update avatar type', 'error');
+          showNotification(result.error || YT('prof_failed_update_avatar_type'), 'error');
         }
       } catch (e) {
-        showNotification('Failed to update avatar type: ' + e.message, 'error');
+        showNotification(YTF('prof_failed_update_avatar_type_msg', {error: e.message}), 'error');
       }
     }
   }

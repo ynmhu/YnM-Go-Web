@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/channel_users_api.php - Teljes API-alapú Channel Users kezelés
 // (Optimized: fetch /users once, fix delete variable bug)
 
@@ -180,7 +203,7 @@ try {
         // ✅ Összes csatorna (csak owner és admin)
         case 'all_channels':
             if (!in_array($currentRole, ['owner', 'admin'])) {
-                jsonResponse(['success' => false, 'error' => 'Nincs jogosultságod'], 403);
+                jsonResponse(['success' => false, 'error' => t('c_no_permission')], 403);
             }
             
             $channelsData = callBotAPI('GET', '/channels');
@@ -302,17 +325,17 @@ try {
             $autoHalfop = isset($input['auto_halfop']) ? (bool)$input['auto_halfop'] : false;
             
             if (empty($nick) || empty($channel)) {
-                jsonResponse(['success' => false, 'error' => 'Nick and Channel are required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_nick_channel_required')], 400);
             }
             
             // JOGOSULTSÁG ELLENŐRZÉS
             if ($currentRole === 'vip') {
                 if ($nick !== $currentUser) {
-                    jsonResponse(['success' => false, 'error' => 'VIP csak saját magát adhatja hozzá'], 403);
+                    jsonResponse(['success' => false, 'error' => t('api_vip_add_self_only')], 403);
                 }
                 
                 if ($autoOp || $autoHalfop) {
-                    jsonResponse(['success' => false, 'error' => 'VIP csak Auto Voice-ot kaphat'], 403);
+                    jsonResponse(['success' => false, 'error' => t('api_vip_auto_voice_only')], 403);
                 }
             } elseif ($currentRole === 'mod') {
                 // Mod csak VIP-et adhat hozzá (vagy saját magát)
@@ -331,7 +354,7 @@ try {
                     $targetRole = $targetUser['role'] ?? 'vip';
                     
                     if ($targetRole !== 'vip') {
-                        jsonResponse(['success' => false, 'error' => 'Moderátor csak VIP felhasználókat adhat csatornához'], 403);
+                        jsonResponse(['success' => false, 'error' => t('api_mod_add_vip_only')], 403);
                     }
                 }
             }
@@ -391,12 +414,12 @@ case 'channel_users_update':
     
     if ($id === 0 || empty($field)) {
         error_log("Validation failed - ID: $id, Field: '$field'");
-        jsonResponse(['success' => false, 'error' => 'Hiányzó kötelező mezők'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_missing_fields')], 400);
     }
             
             $allowed_fields = ['auto_op', 'auto_voice', 'auto_halfop'];
             if (!in_array($field, $allowed_fields)) {
-                jsonResponse(['success' => false, 'error' => 'Csak auto módok módosíthatók'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_auto_modes_only')], 400);
             }
             
             // 1. Lekérjük a channel user adatait
@@ -415,7 +438,7 @@ case 'channel_users_update':
             }
             
             if (!$channelUser) {
-                jsonResponse(['success' => false, 'error' => 'Csatorna felhasználó nem található'], 404);
+                jsonResponse(['success' => false, 'error' => t('api_channel_user_not_found')], 404);
             }
             
             $targetNick = $channelUser['nick'] ?? $channelUser['user_nick'] ?? '';
@@ -425,10 +448,10 @@ case 'channel_users_update':
      // 2. JOGOSULTSÁG ELLENŐRZÉS
     if ($currentRole === 'vip') {
         if ($targetNick !== $currentUser) {
-            jsonResponse(['success' => false, 'error' => 'VIP felhasználóként csak a saját beállításaidat módosíthatod'], 403);
+            jsonResponse(['success' => false, 'error' => t('api_vip_modify_own_only')], 403);
         }
         if ($field !== 'auto_voice') {
-            jsonResponse(['success' => false, 'error' => 'VIP felhasználóként csak az "Auto Voice" beállítást módosíthatod'], 403);
+            jsonResponse(['success' => false, 'error' => t('api_vip_modify_auto_voice_only')], 403);
         }
     } elseif ($currentRole === 'mod') {
     // ✅ KÖZÖS CSATORNA ELLENŐRZÉS MOD-NAL
@@ -454,16 +477,16 @@ case 'channel_users_update':
         error_log("modInChannel result: " . ($modInChannel ? 'true' : 'false'));
         
         if (!$modInChannel) {
-            jsonResponse(['success' => false, 'error' => 'Nincs közös csatornád ezzel a felhasználóval'], 403);
+            jsonResponse(['success' => false, 'error' => t('api_no_common_channel')], 403);
         }
         
         if ($targetRole !== 'vip') {
-            jsonResponse(['success' => false, 'error' => 'Moderátorként csak VIP felhasználók beállításait módosíthatod'], 403);
+            jsonResponse(['success' => false, 'error' => t('api_mod_modify_vip_only')], 403);
         }
         
         if ($field !== 'auto_voice') {
             $fieldName = ($field === 'auto_op') ? 'Auto OP (+o)' : 'Auto Halfop (+h)';
-            jsonResponse(['success' => false, 'error' => "Moderátorként VIP felhasználóknál csak az 'Auto Voice' engedélyezhető. ($fieldName nem módosítható)"], 403);
+            jsonResponse(['success' => false, 'error' => tf('api_mod_vip_auto_voice_only', ['field' => $fieldName])], 403);
         }
     }
 } elseif ($currentRole === 'admin') {
@@ -490,15 +513,15 @@ case 'channel_users_update':
         error_log("adminInChannel result: " . ($adminInChannel ? 'true' : 'false'));
         
         if (!$adminInChannel) {
-            jsonResponse(['success' => false, 'error' => 'Nincs közös csatornád ezzel a felhasználóval'], 403);
+            jsonResponse(['success' => false, 'error' => t('api_no_common_channel')], 403);
         }
         
         if (!in_array($targetRole, ['vip', 'mod', 'admin'])) {
-            jsonResponse(['success' => false, 'error' => 'Adminisztrátorként csak VIP, Moderátor és Admin felhasználók beállításait módosíthatod'], 403);
+            jsonResponse(['success' => false, 'error' => t('api_admin_modify_scope')], 403);
         }
         
         if ($targetRole === 'admin' && $field === 'auto_op' && $value) {
-            jsonResponse(['success' => false, 'error' => 'Adminisztrátornak csak a tulajdonos adhat OP jogot (+o)'], 403);
+            jsonResponse(['success' => false, 'error' => t('api_admin_op_owner_only')], 403);
         }
     }
 }
@@ -544,14 +567,14 @@ case 'channel_users_update':
             
             $fieldName = ($field === 'auto_op') ? 'Auto OP (+o)' : 
                          (($field === 'auto_voice') ? 'Auto Voice (+v)' : 'Auto Halfop (+h)');
-            $statusText = $value ? 'bekapcsolva' : 'kikapcsolva';
+            $statusText = $value ? t('api_status_on') : t('api_status_off');
             
             // Audit log
             logActivity('🔄', "Channel user #$id updated: $field = $numericValue");
             
 			jsonResponse([
 			  'success' => true,
-			  'message' => "✅ {$fieldName} sikeresen {$statusText}",
+			  'message' => tf('api_field_status_done', ['field' => $fieldName, 'status' => $statusText]),
 			  'id'      => $id,
 			  'field'   => $field,
 			  'value'   => $numericValue,
@@ -576,7 +599,7 @@ case 'channel_users_update':
             error_log("channel_users_delete - ID: $id - request by: " . ($currentUser));
             
             if ($id === 0) {
-                jsonResponse(['success' => false, 'error' => 'Missing ID'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_missing_id')], 400);
             }
             
             // 1. Lekérjük a channel user adatait
@@ -595,7 +618,7 @@ case 'channel_users_update':
             }
             
             if (!$channelUser) {
-                jsonResponse(['success' => false, 'error' => 'Channel user not found'], 404);
+                jsonResponse(['success' => false, 'error' => t('api_channel_user_not_found')], 404);
             }
             
             $targetNick = $channelUser['nick'] ?? $channelUser['user_nick'] ?? '';
@@ -604,7 +627,7 @@ case 'channel_users_update':
             
             // 2. Saját magát nem törölheti (opcionális védelem)
             if ($targetNick === $currentUser) {
-                jsonResponse(['success' => false, 'error' => 'Saját bejegyzésedet nem törölheted'], 403);
+                jsonResponse(['success' => false, 'error' => t('api_delete_own_entry_denied')], 403);
             }
             
             // 3. JOGOSULTSÁG ELLENŐRZÉS
@@ -621,7 +644,7 @@ case 'channel_users_update':
             if (!$canDelete) {
                 jsonResponse([
                     'success' => false,
-                    'error' => "Nincs jogosultságod törölni: $targetNick ($targetRole)"
+                    'error' => tf('api_delete_user_denied', ['user' => $targetNick, 'role' => $targetRole])
                 ], 403);
             }
             
@@ -702,11 +725,11 @@ case 'channel_users_update':
             break;
             
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown channel_users action'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_channel_users')], 400);
     }
     
 } catch (Exception $e) {
     error_log("Channel Users API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }
 ?>

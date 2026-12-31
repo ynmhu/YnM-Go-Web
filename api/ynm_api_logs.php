@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/logs_api.php - Teljes API-alapú Audit Logs kezelés
 
 // VÁLTOZÓK INICIALIZÁLÁSA
@@ -48,7 +71,7 @@ try {
 	case 'logs_delete':
 		// CSAK OWNER szerepkör törölhet!
 		if ($currentRole !== 'owner') {
-			jsonResponse(['success' => false, 'error' => 'Permission denied. Only owners can delete logs.'], 403);
+			jsonResponse(['success' => false, 'error' => t('api_delete_logs_owner')], 403);
 			break;
 		}
 		
@@ -56,14 +79,14 @@ try {
 		$input = json_decode($rawInput, true);
 		
 		if (json_last_error() !== JSON_ERROR_NONE) {
-			jsonResponse(['success' => false, 'error' => 'Invalid JSON'], 400);
+			jsonResponse(['success' => false, 'error' => t('api_invalid_json')], 400);
 			break;
 		}
 		
 		$ids = $input['ids'] ?? [];
 		
 		if (empty($ids) || !is_array($ids)) {
-			jsonResponse(['success' => false, 'error' => 'No IDs provided'], 400);
+			jsonResponse(['success' => false, 'error' => t('api_no_ids')], 400);
 			break;
 		}
 		
@@ -71,7 +94,7 @@ try {
 		$ids = array_map('intval', $ids);
 		
 		if (empty($ids)) {
-			jsonResponse(['success' => false, 'error' => 'Invalid IDs'], 400);
+			jsonResponse(['success' => false, 'error' => t('api_invalid_ids')], 400);
 			break;
 		}
 		
@@ -101,12 +124,12 @@ try {
 				'success' => true,
 				'deleted_count' => $deletedCount,
 				'requested' => count($ids),
-				'message' => "Deleted {$deletedCount} log(s) successfully"
+				'message' => tf('api_deleted_logs', ['count' => $deletedCount])
 			]);
 			
 		} catch (Exception $e) {
 			error_log("❌ Delete logs via API error: " . $e->getMessage());
-			jsonResponse(['success' => false, 'error' => 'Delete via API failed: ' . $e->getMessage()], 500);
+			jsonResponse(['success' => false, 'error' => t('api_delete_failed_prefix') . $e->getMessage()], 500);
 		}
 		break;
         // ✅ Logok listázása - SZEREPKÖR ALAPJÁN SZŰRVE
@@ -268,7 +291,7 @@ try {
 case 'logs_cleanup':
     // Check permission
     if (!in_array($_SESSION['role'] ?? 'vip', ['owner'])) {
-        jsonResponse(['success' => false, 'error' => 'Only owners can cleanup logs'], 403);
+        jsonResponse(['success' => false, 'error' => t('api_cleanup_logs_owner')], 403);
         break;
     }
     
@@ -370,20 +393,20 @@ case 'logs_cleanup':
             $id = intval($_GET['id'] ?? $_POST['id'] ?? 0);
             
             if ($id === 0) {
-                jsonResponse(['success' => false, 'error' => 'Missing log ID'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_missing_log_id')], 400);
             }
             
             // Bot API hívás - egy log lekérése
             $logData = callBotAPI('GET', "/audit-logs/{$id}");
             
             if ($logData === null || !($logData['success'] ?? false)) {
-                jsonResponse(['success' => false, 'error' => 'Log not found'], 404);
+                jsonResponse(['success' => false, 'error' => t('api_log_not_found')], 404);
             }
             
             $log = $logData['log'] ?? [];
             
             if (empty($log)) {
-                jsonResponse(['success' => false, 'error' => 'Log not found'], 404);
+                jsonResponse(['success' => false, 'error' => t('api_log_not_found')], 404);
             }
             
             // Jogosultság ellenőrzés
@@ -403,7 +426,7 @@ case 'logs_cleanup':
             }
             
             if (!$canView) {
-                jsonResponse(['success' => false, 'error' => 'Nincs jogosultságod megtekinteni ezt a logot'], 403);
+                jsonResponse(['success' => false, 'error' => t('api_view_log_denied')], 403);
             }
             
             jsonResponse([
@@ -443,11 +466,11 @@ case 'logs_cleanup':
             break;
             
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown logs action'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_logs')], 400);
     }
     
 } catch (Exception $e) {
     error_log("Logs API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }
 ?>

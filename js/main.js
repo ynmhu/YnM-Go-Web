@@ -1,3 +1,26 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
+
 // dist/js/ynm.js - Globális funkciók
 
 // =====================
@@ -27,6 +50,8 @@ const API_ENDPOINTS = {
     'channels_add': 'channels_add',
     'channels_update': 'channels_update',
     'channels_delete': 'channels_delete',
+    'channel_plugins_list': 'channel_plugins_list',
+    'channel_plugins_update': 'channel_plugins_update',
     'channels_stats': 'channels_stats',
     'channels_sync': 'channels_sync',
     'channel_detail': 'channel_detail',       
@@ -69,6 +94,7 @@ const API_ENDPOINTS = {
 	'bot_stats':'bot_stats',
     
     // Bot Control
+    'bot_start': 'bot_start',
     'bot_restart': 'bot_restart',
     'bot_status': 'bot_status',
 	'bot_control': 'bot_control',                  
@@ -118,7 +144,7 @@ function createNotificationElement() {
 async function apiCall(action, data = {}, method = 'POST') {
     // ✅ Alapértelmezett action handler
     if (!action) {
-        throw new Error('Action is required');
+        throw new Error(YT('main_action_required'));
     }
     
     // ✅ URL összeépítés - egyszerű módszer
@@ -169,7 +195,7 @@ async function apiCall(action, data = {}, method = 'POST') {
             json = JSON.parse(text);
         } catch (e) {
             console.error(`  ❌ Failed to parse JSON:`, text);
-            throw new Error(`Invalid JSON response: ${text.substring(0, 100)}`);
+            throw new Error(YTF('main_invalid_json', {text: text.substring(0, 100)}));
         }
         
         console.log(`  Response JSON:`, json);
@@ -266,7 +292,7 @@ function formatDate(dateString) {
     if (!dateString) return 'N/A';
     
     const date = new Date(dateString);
-    return date.toLocaleString('hu-HU', {
+    return date.toLocaleString(({hu:'hu-HU',ro:'ro-RO',en:'en-GB',ru:'ru-RU'}[document.documentElement.lang]||'en-GB'), {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -314,7 +340,7 @@ function confirmAction(message) {
 function showLoading(elementId) {
     const element = document.getElementById(elementId);
     if (element) {
-        element.innerHTML = '<div class="loading">Loading...</div>';
+        element.innerHTML = '<div class="loading">' + YT('loading') + '</div>';
     }
 }
 
@@ -340,9 +366,9 @@ function sanitizeInput(input) {
 // =====================
 function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => {
-        showNotification('Copied to clipboard!', 'success');
+        showNotification(YT('main_copied'), 'success');
     }).catch(err => {
-        showNotification('Failed to copy', 'error');
+        showNotification(YT('main_copy_failed'), 'error');
     });
 }
 
@@ -438,9 +464,9 @@ function updateUserInfo(username, role) {
                     <span class="badge badge-${(role||'user').toLowerCase()} ms-1">${(role||'user').toUpperCase()}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="#settings" data-page="settings"><i class="fas fa-cog me-2"></i>Settings</a></li>
+                    <li><a class="dropdown-item" href="#settings" data-page="settings"><i class="fas fa-cog me-2"></i>${YT('settings')}</a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item" href="#" onclick="logout(); return false;"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="logout(); return false;"><i class="fas fa-sign-out-alt me-2"></i>${YT('logout')}</a></li>
                 </ul>
             </div>
         `;
@@ -534,7 +560,7 @@ document.addEventListener('DOMContentLoaded', function() {
   try {
     const urlMsg = new URLSearchParams(window.location.search).get('message');
     if (urlMsg === 'password_changed') {
-      showNotification('✅ Password changed successfully! Please log in with your new password.', 'success', 6000);
+      showNotification(YT('main_password_changed'), 'success', 6000);
       const loginBtn2 = document.getElementById('loginButton');
       const modalEl2 = document.getElementById('staticBackdrop');
       if (loginBtn2 && modalEl2 && window.bootstrap) {

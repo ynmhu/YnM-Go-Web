@@ -1,3 +1,26 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
+
 // js/database.js - Database oldal logika
 
 let passwordsData = [];
@@ -104,10 +127,10 @@ function showAutoDeleteNotification(expiredCount) {
     notification.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-                <strong>⚠️ ${expiredCount} expired password(s)</strong>
+                <strong>${YTF('db_expired_count_title', {count: expiredCount})}</strong>
                 <div style="font-size: 0.9em; margin-top: 5px;">
-                    Will be automatically deleted in <span id="deleteCountdown">${hoursLeft}</span> hours.
-                    <button onclick="deleteExpiredNow()" style="margin-left: 10px; padding: 3px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer;">Delete Now</button>
+                    ${YTF('db_auto_delete_in', {hours: '<span id="deleteCountdown">' + hoursLeft + '</span>'})}
+                    <button onclick="deleteExpiredNow()" style="margin-left: 10px; padding: 3px 8px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer;">${YT('db_delete_now')}</button>
                 </div>
             </div>
             <button onclick="this.parentElement.parentElement.remove()" style="background: none; border: none; font-size: 1.2em; cursor: pointer; color: #666;">×</button>
@@ -152,7 +175,7 @@ async function autoDeleteOldPasswords() {
 // DELETE EXPIRED NOW
 // =====================
 async function deleteExpiredNow() {
-    if (!confirmAction('Are you sure you want to delete all passwords expired more than 24 hours ago?')) {
+    if (!confirmAction(YT('db_confirm_delete_old_all'))) {
         return;
     }
     
@@ -165,14 +188,14 @@ async function deleteExpiredNow() {
             const notification = document.getElementById('autoDeleteNotification');
             if (notification) notification.remove();
             
-            showNotification(`Deleted ${result.deleted_count} passwords older than 24 hours`, 'success');
+            showNotification(YTF('db_deleted_old24', {count: result.deleted_count}), 'success');
             loadPasswords();
             loadDatabaseStats();
         } else {
-            showNotification(result.error || 'Delete failed', 'error');
+            showNotification(result.error || YT('db_delete_failed'), 'error');
         }
     } catch (error) {
-        showNotification('Failed to delete old passwords: ' + error.message, 'error');
+        showNotification(YTF('db_delete_old_failed', {error: error.message}), 'error');
     }
 }
 
@@ -210,7 +233,7 @@ function setupDatabaseEventListeners() {
             showPasswords = !showPasswords;
             console.log('Show passwords:', showPasswords ? 'ON' : 'OFF');
             renderPasswords(passwordsData);
-            showNotification(`Passwords ${showPasswords ? 'visible' : 'hidden'}`, 'info');
+            showNotification(YT(showPasswords ? 'db_passwords_visible' : 'db_passwords_hidden'), 'info');
         }
     });
 }
@@ -239,17 +262,17 @@ async function loadPasswords() {
                 const deleteOldBtn = document.getElementById('deleteOldBtn');
                 if (deleteOldBtn && result.stats.expired_old > 0) {
                     deleteOldBtn.style.display = 'inline-block';
-                    deleteOldBtn.textContent = `⚠️ Delete Old (${result.stats.expired_old})`;
+                    deleteOldBtn.textContent = YTF('db_delete_old_count', {count: result.stats.expired_old});
                 } else if (deleteOldBtn) {
                     deleteOldBtn.style.display = 'none';
                 }
             }
         } else {
-            tbody.innerHTML = '<tr><td colspan="10" class="error">Failed to load passwords: ' + (result.error || 'Unknown error') + '</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" class="error">' + YTF('db_load_failed', {error: result.error || YT('c_unknown_error')}) + '</td></tr>';
         }
     } catch (error) {
         console.error('Load passwords error:', error);
-        tbody.innerHTML = '<tr><td colspan="10" class="error">Error loading passwords: ' + error.message + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="error">' + YTF('db_load_error', {error: error.message}) + '</td></tr>';
     }
 }
 
@@ -262,7 +285,7 @@ function renderPasswords(passwords) {
     if (!tbody) return;
     
     if (passwords.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #666;">No passwords found</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #666;">' + YT('db_no_passwords') + '</td></tr>';
         return;
     }
     
@@ -287,14 +310,14 @@ function renderPasswords(passwords) {
         if (pwd.expired) {
             const hours = pwd.hours_since_expiry || 0;
             if (hours > 24) {
-                statusText = `⏳ Expired ${Math.floor(hours/24)} days ago`;
+                statusText = YTF('db_status_expired_days', {days: Math.floor(hours/24)});
                 statusClass = 'status-old';
             } else {
-                statusText = '❌ Expired';
+                statusText = '❌ ' + YT('db_status_expired');
                 statusClass = 'status-expired';
             }
         } else {
-            statusText = '✅ Active';
+            statusText = '✅ ' + YT('db_status_active');
             statusClass = 'status-active';
         }
         
@@ -311,9 +334,9 @@ function renderPasswords(passwords) {
         if (pwd.expired) {
             const hours = pwd.hours_since_expiry || 0;
             if (hours > 24) {
-                timeDisplay = `${Math.floor(hours/24)} days ago`;
+                timeDisplay = YTF('db_days_ago', {days: Math.floor(hours/24)});
             } else {
-                timeDisplay = `${hours} hours ago`;
+                timeDisplay = YTF('db_hours_ago', {hours: hours});
             }
         } else {
             timeDisplay = formatTimeLeft(pwd.time_left);
@@ -324,7 +347,7 @@ function renderPasswords(passwords) {
             <td><strong>${sanitizeInput(pwd.username)}</strong></td>
             <td>
                 <code style="font-family: monospace; font-weight: bold;">${passwordDisplay}</code>
-                ${!pwd.expired ? `<br><small><a href="#" onclick="togglePassword(${pwd.id}); return false;">👁️ Show/Hide</a></small>` : ''}
+                ${!pwd.expired ? `<br><small><a href="#" onclick="togglePassword(${pwd.id}); return false;">👁️ ${YT('db_show_hide')}</a></small>` : ''}
             </td>
             <td>${formatDate(pwd.expires_at)}</td>
             <td>${timeDisplay}</td>
@@ -333,21 +356,21 @@ function renderPasswords(passwords) {
                     ${pwd.uses || 0}
                 </span>
             </td>
-            <td>${sanitizeInput(pwd.generated_by || 'system')}</td>
+            <td>${sanitizeInput(pwd.generated_by || YT('db_system'))}</td>
             <td>${formatDate(pwd.created_at)}</td>
             <td><span class="${statusClass}">${statusText}</span></td>
             <td>
                 ${!pwd.expired ? `
-                    <button class="btn-sm btn-info" onclick="copyPasswordToClipboard('${pwd.password || ''}')" title="Copy password">
-                        📋 Copy
+                    <button class="btn-sm btn-info" onclick="copyPasswordToClipboard('${pwd.password || ''}')" title="${YT('db_copy_password_title')}">
+                        📋 ${YT('db_copy_btn')}
                     </button>
                 ` : ''}
-                <button class="btn-sm btn-danger" onclick="deletePassword(${pwd.id})" title="Delete password">
-                    🗑️ Delete
+                <button class="btn-sm btn-danger" onclick="deletePassword(${pwd.id})" title="${YT('db_delete_password_title')}">
+                    🗑️ ${YT('c_delete_btn')}
                 </button>
                 ${pwd.expired && (pwd.hours_since_expiry || 0) > 24 ? `
-                    <button class="btn-sm btn-warning" onclick="deleteOldPassword(${pwd.id})" title="Delete old expired">
-                        ⚠️ Old
+                    <button class="btn-sm btn-warning" onclick="deleteOldPassword(${pwd.id})" title="${YT('db_delete_old_title')}">
+                        ⚠️ ${YT('db_old_btn')}
                     </button>
                 ` : ''}
             </td>
@@ -378,7 +401,7 @@ function togglePassword(id) {
 // FORMAT TIME LEFT
 // =====================
 function formatTimeLeft(seconds) {
-    if (seconds <= 0) return 'Expired';
+    if (seconds <= 0) return YT('db_status_expired');
     
     const minutes = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -397,12 +420,12 @@ function formatTimeLeft(seconds) {
 // =====================
 function copyPasswordToClipboard(password) {
     if (!password) {
-        showNotification('No password to copy', 'error');
+        showNotification(YT('db_no_password_copy'), 'error');
         return;
     }
     
     copyToClipboard(password);
-    showNotification('Password copied to clipboard', 'success');
+    showNotification(YT('db_password_copied'), 'success');
 }
 
 // =====================
@@ -411,18 +434,18 @@ function copyPasswordToClipboard(password) {
 async function deletePassword(id) {
     const password = passwordsData.find(p => p.id === id);
     if (!password) {
-        showNotification('❌ Password not found', 'error');
+        showNotification(YT('db_password_not_found'), 'error');
         return;
     }
     
     // Frontend védelem - ezek után a backend hiba NEM fog előjönni
     if (password.username && password.username.toLowerCase() === 'owner') {
-        showNotification('🛡️ Owner password is protected', 'warning');
+        showNotification(YT('db_owner_protected'), 'warning');
         return;
     }
     
     
-    if (!confirmAction(`Delete password for ${password.username}?`)) {
+    if (!confirmAction(YTF('db_confirm_delete_for', {username: password.username}))) {
         return;
     }
     
@@ -430,7 +453,7 @@ async function deletePassword(id) {
         const result = await apiCall('database_delete', { username: password.username });
         
         if (result.success) {
-            showNotification('✅ Password deleted', 'success');
+            showNotification(YT('db_password_deleted'), 'success');
             loadPasswords();
             loadDatabaseStats();
         } else {
@@ -438,12 +461,12 @@ async function deletePassword(id) {
         }
     } catch (error) {
         console.error('Delete error:', error);
-        showNotification('❌ Delete failed', 'error');
+        showNotification('❌ ' + YT('db_delete_failed'), 'error');
     }
 }
 
 async function deleteOldPassword(id) {
-    if (!confirmAction('Delete this old expired password?')) {
+    if (!confirmAction(YT('db_confirm_delete_old_one'))) {
         return;
     }
     
@@ -451,7 +474,7 @@ async function deleteOldPassword(id) {
 }
 
 async function deleteOldExpired() {
-    if (!confirmAction('Delete ALL passwords expired more than 24 hours ago?')) {
+    if (!confirmAction(YT('db_confirm_delete_all_old'))) {
         return;
     }
     
@@ -459,14 +482,14 @@ async function deleteOldExpired() {
         const result = await apiCall('database_delete_old_expired', { hours_threshold: 24 });
         
         if (result.success) {
-            showNotification(`Deleted ${result.deleted_count} old expired passwords`, 'success');
+            showNotification(YTF('db_deleted_old_expired', {count: result.deleted_count}), 'success');
             loadPasswords();
             loadDatabaseStats();
         } else {
-            showNotification(result.error || 'Delete failed', 'error');
+            showNotification(result.error || YT('db_delete_failed'), 'error');
         }
     } catch (error) {
-        showNotification('Failed to delete old passwords: ' + error.message, 'error');
+        showNotification(YTF('db_delete_old_failed', {error: error.message}), 'error');
     }
 }
 
@@ -510,7 +533,7 @@ async function handleGeneratePassword(e) {
     });
     
     if (!username) {
-        showNotification('Username is required', 'error');
+        showNotification(YT('db_username_required'), 'error');
         return;
     }
     
@@ -534,7 +557,7 @@ async function handleGeneratePassword(e) {
         
         if (result.success) {
             // Megjelenítés
-            const displayMaxUses = result.max_uses === 0 ? 'unlimited' : result.max_uses;
+            const displayMaxUses = result.max_uses === 0 ? YT('db_unlimited_word') : result.max_uses;
             
             document.getElementById('resultUsername').textContent = result.username;
             document.getElementById('resultPassword').textContent = result.password;
@@ -544,7 +567,7 @@ async function handleGeneratePassword(e) {
             
             document.getElementById('generatedPasswordResult').style.display = 'block';
             
-            showNotification('Password generated successfully', 'success');
+            showNotification(YT('db_password_generated'), 'success');
             
             // Refresh data
             setTimeout(() => {
@@ -555,11 +578,11 @@ async function handleGeneratePassword(e) {
             // Scroll to result
             document.getElementById('generatedPasswordResult').scrollIntoView({ behavior: 'smooth' });
         } else {
-            showNotification(result.error || 'Failed to generate password', 'error');
+            showNotification(result.error || YT('db_generate_failed'), 'error');
         }
     } catch (error) {
         console.error('Generate password error:', error);
-        showNotification('Failed to generate password: ' + error.message, 'error');
+        showNotification(YTF('db_generate_failed_msg', {error: error.message}), 'error');
     }
 }
 
@@ -567,7 +590,7 @@ async function handleGeneratePassword(e) {
 function copyPassword() {
     const password = document.getElementById('resultPassword').textContent;
     copyToClipboard(password);
-    showNotification('Password copied to clipboard', 'success');
+    showNotification(YT('db_password_copied'), 'success');
 }
 
 function copyAllInfo() {
@@ -577,10 +600,10 @@ function copyAllInfo() {
     const maxUses = document.getElementById('resultMaxUses').textContent;
     const expiresAt = document.getElementById('resultExpiresAt').textContent;
     
-    const info = `Username: ${username}\nPassword: ${password}\nExpires in: ${expires} minutes\nMax uses: ${maxUses}\nExpires at: ${expiresAt}`;
+    const info = YTF('db_copy_info_text', {username: username, password: password, expires: expires, maxUses: maxUses, expiresAt: expiresAt});
     
     copyToClipboard(info);
-    showNotification('All info copied to clipboard', 'success');
+    showNotification(YT('db_all_info_copied'), 'success');
 }
 
 
@@ -588,7 +611,7 @@ function copyAllInfo() {
 // CLEANUP EXPIRED
 // =====================
 async function cleanupExpired() {
-    if (!confirmAction('Are you sure you want to delete all expired passwords?')) {
+    if (!confirmAction(YT('db_confirm_cleanup'))) {
         return;
     }
     
@@ -596,14 +619,14 @@ async function cleanupExpired() {
         const result = await apiCall('database_cleanup', {});
         
         if (result.success) {
-            showNotification(`Deleted ${result.deleted_count} expired passwords`, 'success');
+            showNotification(YTF('db_deleted_expired', {count: result.deleted_count}), 'success');
             loadPasswords();
             loadDatabaseStats();
         } else {
-            showNotification(result.error || 'Cleanup failed', 'error');
+            showNotification(result.error || YT('db_cleanup_failed'), 'error');
         }
     } catch (error) {
-        showNotification('Failed to cleanup expired passwords: ' + error.message, 'error');
+        showNotification(YTF('db_cleanup_failed_msg', {error: error.message}), 'error');
     }
 }
 
@@ -626,12 +649,12 @@ async function exportDatabase() {
             a.click();
             window.URL.revokeObjectURL(url);
             
-            showNotification('Database exported successfully', 'success');
+            showNotification(YT('db_exported'), 'success');
         } else {
-            showNotification('Export failed: ' + (result.error || 'Unknown error'), 'error');
+            showNotification(YTF('db_export_failed', {error: result.error || YT('c_unknown_error')}), 'error');
         }
     } catch (error) {
-        showNotification('Failed to export database', 'error');
+        showNotification(YT('db_export_failed_plain'), 'error');
     }
 }
 
@@ -732,7 +755,7 @@ function refreshDatabase() {
     loadDatabaseStats();
     document.getElementById('passwordSearch').value = '';
     document.getElementById('statusFilter').value = '';
-    showNotification('Database refreshed', 'info');
+    showNotification(YT('db_refreshed'), 'info');
 }
 // Loader init: a panel AJAX-szal tolti a tartalmat, DOMContentLoaded mar lefutott
 window.initDatabasePage = async function() {

@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/bot_stats_api.php
 
 switch ($action) {
@@ -38,7 +61,7 @@ switch ($action) {
 					'network_traffic' => '↑ 0.0 MB ↓ 0.0 MB',
 					'last_updated' => date('Y-m-d H:i:s'),
 				],
-				'warning' => 'Bot API error: ' . $e->getMessage()
+				'warning' => t('api_bot_api_error_prefix') . $e->getMessage()
 			], 200);
 		}
         break;
@@ -46,7 +69,7 @@ switch ($action) {
     default:
         jsonResponse([
             'success' => false,
-            'error' => 'Unknown bot_stats action'
+            'error' => t('api_unknown_bot_stats')
         ], 400);
 }
 ?>

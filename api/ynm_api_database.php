@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/database_api.php - Teljes API-alapú Database (Password) kezelés
 
 // VÁLTOZÓK INICIALIZÁLÁSA
@@ -71,12 +94,12 @@ try {
 			$maxUses = isset($input['max_uses']) && $input['max_uses'] !== '' ? (int)$input['max_uses'] : 10;
 			
 			if (empty($username)) {
-				jsonResponse(['success' => false, 'error' => 'Username required'], 400);
+				jsonResponse(['success' => false, 'error' => t('api_username_required')], 400);
 			}
 			
 			// Jogosultság ellenőrzés
 			if (!in_array($currentRole, ['owner', 'admin'])) {
-				jsonResponse(['success' => false, 'error' => 'Csak owner/admin generálhat jelszót'], 403);
+				jsonResponse(['success' => false, 'error' => t('api_gen_pw_role')], 403);
 			}
 			
 			// Jelszó generálás
@@ -129,18 +152,18 @@ try {
 			$username = sanitize($input['username'] ?? '');
 			
 			if (empty($username)) {
-				jsonResponse(['success' => false, 'error' => 'Username required'], 400);
+				jsonResponse(['success' => false, 'error' => t('api_username_required')], 400);
 			}
 			
 			// ✅ VÉDELEM - de NE 403, hanem sima success: false
 			if (strtolower($username) === 'owner') {
-				jsonResponse(['success' => false, 'error' => 'Owner password is protected', 'protected' => true], 200);
+				jsonResponse(['success' => false, 'error' => t('api_owner_pw_protected'), 'protected' => true], 200);
 			}
 			
 			if ($username !== $currentUser && $currentRole !== 'owner') {
 				jsonResponse([
 					'success' => false,
-					'error' => 'Nincs jogosultság más jelszavának törlésére'
+					'error' => t('api_delete_other_pw_denied')
 				], 403);
 			}
 			
@@ -158,7 +181,7 @@ try {
 			
 			jsonResponse([
 				'success' => true,
-				'message' => 'Password deleted successfully'
+				'message' => t('api_pw_deleted')
 			]);
 			break;
             
@@ -170,7 +193,7 @@ try {
         case 'database_cleanup':
             $effectiveRole = function_exists('getEffectiveRole') ? getEffectiveRole() : $currentRole;
             if (!in_array(strtolower((string)$effectiveRole), ['owner', 'admin'], true)) {
-                jsonResponse(['success' => false, 'error' => 'Csak owner/admin törölhet régi lejárt jelszavakat'], 403);
+                jsonResponse(['success' => false, 'error' => t('api_cleanup_pw_role')], 403);
             }
 
             $input = json_decode(file_get_contents('php://input'), true);
@@ -186,7 +209,7 @@ try {
                 $threshold = (int)$input['max_age_hours'];
             }
             if ($threshold < 0) {
-                jsonResponse(['success' => false, 'error' => 'hours_threshold cannot be negative'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_hours_threshold_negative')], 400);
             }
 
             $result = callBotAPI('POST', '/database/delete-old-expired', [
@@ -204,14 +227,14 @@ try {
                 'success' => true,
                 'deleted_count' => $deletedCount,
                 'hours_threshold' => $threshold,
-                'message' => "Deleted $deletedCount old expired password(s)"
+                'message' => tf('api_deleted_expired_pw', ['count' => $deletedCount])
             ]);
             break;
 
         // ✅ Export CSV
         case 'database_export':
             if (!in_array($currentRole, ['owner', 'admin'])) {
-                jsonResponse(['success' => false, 'error' => 'Csak owner/admin exportálhat'], 403);
+                jsonResponse(['success' => false, 'error' => t('api_export_role')], 403);
             }
             
             $filterType = $_GET['filter'] ?? 'all';
@@ -277,11 +300,11 @@ try {
             break;
             
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown database action'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_database')], 400);
     }
     
 } catch (Exception $e) {
     error_log("Database API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }
 ?>

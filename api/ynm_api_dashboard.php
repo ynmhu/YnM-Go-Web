@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/dashboard_api.php - API alapú dashboard adatok (EFFECTIVE ROLE ALAPJÁN)
 // Improved: fetch actual counts, caching, better error handling.
 
@@ -7,7 +30,7 @@ try {
     $globalRole = $_SESSION['role'] ?? 'vip';
 
     // Cache: keep counts for a short while to reduce Bot API calls
-    $cacheTtl = 15; // seconds
+    $cacheTtl = 0; // seconds - valós idejű státusz, nincs cache (2026-12-30)
     $cached = $_SESSION['dashboard_cache'] ?? null;
     $now = time();
 
@@ -126,6 +149,6 @@ try {
     error_log("Dashboard API error: " . $e->getMessage());
     jsonResponse([
         'success' => false,
-        'error' => 'Failed to load dashboard data: ' . $e->getMessage()
+        'error' => t('api_dashboard_load_failed_prefix') . $e->getMessage()
     ], 500);
 }

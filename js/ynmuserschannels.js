@@ -1,4 +1,27 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 //js/ynmuserschannels.js - Channel Users management (JOGOSULTSÁG ALAPÚ + SAJÁT CSATORNÁK)
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
 
 window.YnmUsersChannels = window.YnmUsersChannels || {
   channelUsersData: [],
@@ -52,7 +75,7 @@ async function handleResponse(response) {
     if (!contentType?.includes('application/json')) {
         const text = await response.text();
         console.error('❌ Server returned non-JSON:', text.substring(0, 200));
-        throw new Error(`Server returned HTML: ${text.substring(0, 100)}...`);
+        throw new Error(YTF('uch_server_html', {text: text.substring(0, 100)}));
     }
     
     const result = await response.json();
@@ -81,10 +104,10 @@ async function loadChannelUsers() {
         updateUIForRole();
       }
     } else {
-      if (tbody) tbody.innerHTML = '<tr><td colspan="9" class="error">Nem sikerült betölteni</td></tr>';
+      if (tbody) tbody.innerHTML = '<tr><td colspan="9" class="error">' + YT('uch_load_failed') + '</td></tr>';
     }
   } catch (error) {
-    if (tbody) tbody.innerHTML = '<tr><td colspan="9" class="error">Hiba történt a betöltés során</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="9" class="error">' + YT('uch_load_error') + '</td></tr>';
     console.error('Channel users load error:', error);
   }
 }
@@ -291,7 +314,7 @@ function populateChannelDropdowns() {
     
     // CSAK SAJÁT CSATORNÁK mutatása (ahol a felhasználó benne van)
     if (filterSelect) {
-        filterSelect.innerHTML = '<option value="">Összes csatorna</option>';
+        filterSelect.innerHTML = '<option value="">' + YT('all_channels') + '</option>';
         
         myChannels.forEach(channel => {
             const option = document.createElement('option');
@@ -304,7 +327,7 @@ function populateChannelDropdowns() {
         if (myChannels.length === 0) {
             const option = document.createElement('option');
             option.value = '';
-            option.textContent = 'Nincs csatornája';
+            option.textContent = YT('uch_no_channel');
             option.disabled = true;
             filterSelect.appendChild(option);
         }
@@ -312,7 +335,7 @@ function populateChannelDropdowns() {
     
     // Hozzáadás dropdown - CSAK SAJÁT CSATORNÁK
     if (addSelect) {
-        addSelect.innerHTML = '<option value="">Válassz csatornát...</option>';
+        addSelect.innerHTML = '<option value="">' + YT('uch_select_channel_ph') + '</option>';
         
         myChannels.forEach(channel => {
             const option = document.createElement('option');
@@ -325,7 +348,7 @@ function populateChannelDropdowns() {
         if (myChannels.length === 0) {
             const option = document.createElement('option');
             option.value = '';
-            option.textContent = 'Nincs hozzáférhető csatorna';
+            option.textContent = YT('uch_no_accessible_channel');
             option.disabled = true;
             addSelect.appendChild(option);
         }
@@ -353,7 +376,7 @@ function populateUserDropdowns() {
     const addSelect = document.getElementById('newUserNick');
     
     if (filterSelect) {
-        filterSelect.innerHTML = '<option value="">Összes felhasználó</option>';
+        filterSelect.innerHTML = '<option value="">' + YT('uch_all_users') + '</option>';
         usersForFilter.forEach(user => {
             const option = document.createElement('option');
             option.value = user.nick;
@@ -363,7 +386,7 @@ function populateUserDropdowns() {
     }
     
     if (addSelect) {
-        addSelect.innerHTML = '<option value="">Válassz felhasználót...</option>';
+        addSelect.innerHTML = '<option value="">' + YT('uch_select_user_ph') + '</option>';
         
         // Szűrjük a felhasználókat a szerep alapján
         usersForFilter.forEach(user => {
@@ -399,7 +422,7 @@ function filterChannelUsers() {
             filtered = filtered.filter(cu => cu.channel_name === channelFilter);
         } else {
             // Ha nem érvényes csatorna (nem a sajátja), akkor hibaüzenet
-            showNotification('❌ Csak a saját csatornáidat szűrheted', 'warning');
+            showNotification(YT('uch_only_own_filter'), 'warning');
             
             // Visszaállítjuk a dropdown-ot
             document.getElementById('filterChannel').value = '';
@@ -425,7 +448,7 @@ function renderChannelUsers(channelUsers) {
     if (!tbody) return;
     
     if (!channelUsers || channelUsers.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 20px;">Nincs megjeleníthető csatorna felhasználó</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 20px;">' + YT('uch_no_channel_users') + '</td></tr>';
         return;
     }
     
@@ -465,27 +488,27 @@ function renderChannelUsers(channelUsers) {
                 <input type="checkbox" ${cu.auto_voice ? 'checked' : ''} 
                     ${!canEditVoice ? 'disabled' : ''}
                     onchange="updateChannelUserAutoMode(${cu.id}, 'auto_voice', this.checked, '${cu.user_nick}', '${cu.role || 'vip'}', '${cu.channel_name || ''}')"
-                    title="${canEditVoice ? 'Auto Voice (+v)' : 'Nincs jogosultságod módosítani'}">
+                    title="${canEditVoice ? YT('uch_auto_voice_title') : YT('uch_no_permission_modify')}">
             </td>
             <td>
                 <input type="checkbox" ${cu.auto_halfop ? 'checked' : ''} 
                     ${!canEditHalfop ? 'disabled' : ''}
                     onchange="updateChannelUserAutoMode(${cu.id}, 'auto_halfop', this.checked, '${cu.user_nick}', '${cu.role || 'vip'}', '${cu.channel_name || ''}')"
-                    title="${canEditHalfop ? 'Auto Halfop (+h)' : 'Nincs jogosultságod módosítani'}">
+                    title="${canEditHalfop ? YT('uch_auto_halfop_title') : YT('uch_no_permission_modify')}">
             </td>
             <td>
                 <input type="checkbox" ${cu.auto_op ? 'checked' : ''} 
                     ${!canEditOp ? 'disabled' : ''}
                     onchange="updateChannelUserAutoMode(${cu.id}, 'auto_op', this.checked, '${cu.user_nick}', '${cu.role || 'vip'}', '${cu.channel_name || ''}')"
-                    title="${canEditOp ? 'Auto OP (+o)' : 'Nincs jogosultságod módosítani'}">
+                    title="${canEditOp ? YT('uch_auto_op_title') : YT('uch_no_permission_modify')}">
             </td>
             <td>${formatDate(cu.created_at)}</td>
             <td>
                 ${canEdit ? `
                     <button class="btn-sm btn-danger" onclick="deleteChannelUser(${cu.id}, '${cu.user_nick}')" 
-                        title="Eltávolítás a csatornából">🗑️ Törlés</button>
+                        title="${YT('uch_remove_from_channel')}">🗑️ ${YT('c_delete_btn')}</button>
                 ` : `
-                    <button class="btn-sm btn-danger" disabled title="Nincs jogosultságod törölni">🗑️ Törlés</button>
+                    <button class="btn-sm btn-danger" disabled title="${YT('uch_no_permission_delete')}">🗑️ ${YT('c_delete_btn')}</button>
                 `}
             </td>
         `;
@@ -586,17 +609,17 @@ async function updateChannelUserAutoMode(id, field, value, targetNick, targetRol
 
     // Előellenőrzések (maradhatnak)
     if (currentUserRole === 'vip' && targetNick !== currentUsername) {
-      showNotification('❌ VIP felhasználóként csak a saját beállításaidat módosíthatod', 'error');
+      showNotification(YT('uch_vip_own_settings'), 'error');
       return;
     }
 
     if (currentUserRole === 'mod' && targetNick !== currentUsername && targetRole !== 'vip') {
-      showNotification('❌ Moderátorként csak VIP felhasználók beállításait módosíthatod', 'error');
+      showNotification(YT('uch_mod_vip_only'), 'error');
       return;
     }
 
     if (currentUserRole === 'mod' && targetNick !== currentUsername && field !== 'auto_voice') {
-      showNotification('❌ Moderátorként VIP felhasználóknál csak az "Auto Voice" engedélyezhető', 'error');
+      showNotification(YT('uch_mod_auto_voice_only'), 'error');
       return;
     }
 
@@ -604,7 +627,7 @@ async function updateChannelUserAutoMode(id, field, value, targetNick, targetRol
     const result = await callChannelUsersAPI('channel_users_update', { id, field, value }, 'POST');
 
     if (result.success) {
-      showNotification(result.message || '✅ Beállítás frissítve', 'success');
+      showNotification(result.message || YT('uch_setting_updated'), 'success');
 
       // 1) Frissítsük a lokális adatot
       const idx = channelUsersData.findIndex(u => String(u.id) === String(id));
@@ -624,7 +647,7 @@ async function updateChannelUserAutoMode(id, field, value, targetNick, targetRol
       return;
     }
 
-    showNotification('❌ ' + (result.error || 'Update failed'), 'error');
+    showNotification('❌ ' + (result.error || YT('uch_update_failed')), 'error');
 
     // Hibánál se muszáj reload, de ha szeretnéd: csak akkor
     // await loadChannelUsers();
@@ -632,11 +655,11 @@ async function updateChannelUserAutoMode(id, field, value, targetNick, targetRol
   } catch (error) {
     console.error('Update failed:', error);
 
-    let errorMessage = 'Ismeretlen hiba történt';
+    let errorMessage = YT('uch_unknown_error');
     if (String(error.message).includes('403')) {
-      errorMessage = 'Nincs jogosultságod ehhez a művelethez vagy nincs közös csatornád a felhasználóval';
+      errorMessage = YT('uch_no_permission_op');
     } else if (String(error.message).includes('Network')) {
-      errorMessage = 'Hálózati hiba történt';
+      errorMessage = YT('uch_network_error_occurred');
     }
 
     showNotification('❌ ' + errorMessage, 'error');
@@ -651,7 +674,7 @@ async function deleteChannelUser(id, targetNick) {
     // Előellenőrzés
 		if (currentUserRole === 'vip') {
 			if (targetNick !== currentUsername) {
-				showNotification('❌ VIP felhasználóként csak saját magadat távolíthatod el', 'error');
+				showNotification(YT('uch_vip_remove_self'), 'error');
 				return;
 			}
 		}
@@ -662,26 +685,26 @@ async function deleteChannelUser(id, targetNick) {
             
             // Ellenőrizzük, hogy van-e közös csatorna
             if (!myChannelsList.includes(targetChannel)) {
-                showNotification(`❌ Nincs közös csatornád "${targetChannel}"-val`, 'error');
+                showNotification(YTF('uch_no_common_channel', {channel: targetChannel}), 'error');
                 return;
             }
         }
     }
     
-    if (!confirm(`Biztosan eltávolítod a(z) "${targetNick}" felhasználót a csatornából?`)) {
+    if (!confirm(YTF('uch_delete_confirm', {nick: targetNick}))) {
         return;
     }
     
     try {
        const result = await callChannelUsersAPI('channel_users_delete', { id }, 'POST');
         if (result.success) {
-            showNotification(result.message || '✅ Felhasználó eltávolítva a csatornából', 'success');
+            showNotification(result.message || YT('uch_removed_success'), 'success');
             loadChannelUsers();
         } else {
             showNotification('❌ ' + result.error, 'error');
         }
     } catch (error) {
-        showNotification('❌ Hiba történt a törlés során', 'error');
+        showNotification(YT('uch_delete_error'), 'error');
     }
 }
 
@@ -700,20 +723,20 @@ async function handleAddChannelUser(e) {
     };
     
     if (!formData.nick || !formData.channel) {
-        showNotification('❌ Csatorna és felhasználó megadása kötelező', 'error');
+        showNotification(YT('uch_channel_user_required'), 'error');
         return;
     }
     
     // VIP CSAK saját magát adhatja hozzá
     if (currentUserRole === 'vip' && formData.nick !== (localStorage.getItem('username') || '')) {
-        showNotification('❌ VIP felhasználóként csak saját magadat adhatod hozzá', 'error');
+        showNotification(YT('uch_vip_add_self'), 'error');
         return;
     }
     
     try {
         const result = await callChannelUsersAPI('channel_users_add', formData, 'POST');
         if (result.success) {
-            showNotification(result.message || '✅ Felhasználó hozzáadva a csatornához!', 'success');
+            showNotification(result.message || YT('uch_added_success'), 'success');
             closeModal('addChannelUserModal');
             form.reset();
             loadChannelUsers();
@@ -721,7 +744,7 @@ async function handleAddChannelUser(e) {
             showNotification('❌ ' + result.error, 'error');
         }
     } catch (error) {
-        showNotification('❌ Hiba történt: ' + error.message, 'error');
+        showNotification(YTF('uch_error_msg', {error: error.message}), 'error');
     }
 }
 
@@ -771,7 +794,7 @@ function updateUIForRole() {
             if (row && cu.user_nick !== (localStorage.getItem('username') || 'unknown')) {
                 row.querySelectorAll('input[type="checkbox"]').forEach(cb => {
                     cb.disabled = true;
-                    cb.title = 'Csak saját beállításaidat módosíthatod';
+                    cb.title = YT('uch_own_settings_only');
                 });
             }
         });
@@ -789,5 +812,5 @@ function sanitizeInput(str) {
 function formatDate(dateString) {
     if (!dateString) return '-';
     const date = new Date(dateString);
-    return date.toLocaleString('hu-HU');
+    return date.toLocaleString(({hu:'hu-HU',ro:'ro-RO',en:'en-GB',ru:'ru-RU'}[document.documentElement.lang]||'en-GB'));
 }

@@ -1,4 +1,27 @@
-<?php require_once __DIR__ . '/lang.php'; ?>
+<?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+require_once __DIR__ . '/lang.php'; ?>
 <h2 class="mb-3"><?= htmlspecialchars(t('panel_dashboard'), ENT_QUOTES, 'UTF-8') ?></h2>
  
    
@@ -30,27 +53,27 @@
                 <div class="card-body p-3">
                     <div class="card border-info shadow text-info p-2 my-card text-center mb-3">👥 <?= htmlspecialchars(t('panel_users'), ENT_QUOTES, 'UTF-8') ?></div>
 					                    <div class="stat-row">
-                        <span class="text-primary fw-bold">Global Admins:</span>
+                        <span class="text-primary fw-bold"><?= htmlspecialchars(t('dash_global_admins'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="json-value " id="botGlobalAdmins">-</span>
                     </div>
                     <div class="stat-row">
-                        <span class="text-success fw-bold">Global Mods:</span>
+                        <span class="text-success fw-bold"><?= htmlspecialchars(t('dash_global_mods'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="json-value" id="botGlobalMods">-</span>
                     </div>
                     <div class="stat-row">
-                        <span class="text-info fw-bold">Global VIPs:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_global_vips'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="json-value" id="botGlobalVips">-</span>
                     </div>
                     <div class="stat-row">
-                        <span class="text-primary fst-italic">Admins:</span>
+                        <span class="text-primary fst-italic"><?= htmlspecialchars(t('dash_admins'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="json-value" id="botAdmins">-</span>
                     </div>
                     <div class="stat-row">
-                        <span class="text-success fst-italic">Mods:</span>
+                        <span class="text-success fst-italic"><?= htmlspecialchars(t('dash_mods'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="json-value" id="botMods">-</span>
                     </div>
                     <div class="stat-row">
-                        <span class="text-info fst-italic">VIPs:</span>
+                        <span class="text-info fst-italic"><?= htmlspecialchars(t('dash_vips'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="json-value fst-italic" id="botVips">-</span>
                     </div>
 
@@ -67,24 +90,24 @@
                 <div class="card-body p-3">
                     <div class="card border-info shadow text-info p-2 my-card text-center mb-3">📡 <?= htmlspecialchars(t('panel_status_card'), ENT_QUOTES, 'UTF-8') ?></div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Status:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_status'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botStatus">-</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Bot uptime:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_bot_uptime'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botUptime">-</span>
                     </div>
 					<div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Max uptime:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_max_uptime'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botMaxUptime">-</span>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Max connect:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_max_connect'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botMaxConnectTime">-</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Server uptime:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_server_uptime'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="serverUptime">-</span>
                     </div>
                 </div>
@@ -96,35 +119,35 @@
                 <div class="card-body p-4">
                     <div class="card border-info shadow text-info p-2 my-card text-center mb-3">🤖 <?= htmlspecialchars(t('panel_bot_info'), ENT_QUOTES, 'UTF-8') ?></div>
 					<div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">NickName:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_nickname'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-primary fw-bold" id="botName">-</span>
                     </div>
 					<div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Channels:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('channels'), ENT_QUOTES, 'UTF-8') ?>:</span>
                         <span class="text-success fw-bold" id="botChannels">-</span>
                     </div>
 					<div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Users:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('users'), ENT_QUOTES, 'UTF-8') ?>:</span>
                         <span class="text-success fw-bold" id="botTotalUsers">-</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Version:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('version'), ENT_QUOTES, 'UTF-8') ?>:</span>
                         <span class="text-success fw-bold" id="botVersion">-</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Go Version:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('mon_go_version'), ENT_QUOTES, 'UTF-8') ?>:</span>
                         <span class="text-success fw-bold" id="botGoVersion">-</span>
                     </div>
 					 <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">SqlKey:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('status2_sqlkey'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botKey">-</span>
                     </div>
 					<div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Owner:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_owner'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botOwner">-</span>
                     </div>
 					<div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Last Update:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_last_update'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botLastUpdated">-</span>
                     </div>	
 
@@ -140,32 +163,32 @@
                 <div class="card-body p-3">
                     <div class="card border-info shadow text-info p-2 my-card text-center mb-3">💻 <?= htmlspecialchars(t('panel_system'), ENT_QUOTES, 'UTF-8') ?></div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Process Memory:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_process_memory'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botMemory">-</span>
                     </div>
 					                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Active RAM:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_active_ram'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botRamUsed">-</span>
                     </div>
 					
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">CPU Usage:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_cpu_usage'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botCPU">-</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Disk Usage:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_disk_usage'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botDiskUsage">-</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Goroutines:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_goroutines'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold" id="botLoadAvg">-</span>
                     </div>
 					  <div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">Threads:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_threads'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold stat-value" id="botThreads">-</span>
                     </div>
 						<div class="d-flex justify-content-between align-items-center">
-                        <span class="text-info fw-bold">NetData:</span>
+                        <span class="text-info fw-bold"><?= htmlspecialchars(t('dash_netdata'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="text-success fw-bold stat-value" id="botNetworkTraffic">-</span>
                     </div>
                 </div>

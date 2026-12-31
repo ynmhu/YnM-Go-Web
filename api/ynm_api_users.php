@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/users_api.php - Teljes API-alapú felhasználó kezelés
 
 // VÁLTOZÓK INICIALIZÁLÁSA
@@ -78,11 +101,11 @@ try {
             $whatsappPhone = sanitize($input['whatsapp_phone'] ?? '');
 
             if (!empty($whatsappPhone) && !in_array($currentRole, ['admin', 'owner'])) {
-                jsonResponse(['success' => false, 'error' => 'WhatsApp telefonszámot csak admin/owner köthet felhasználóhoz'], 403);
+                jsonResponse(['success' => false, 'error' => t('api_wa_phone_role')], 403);
             }
 
             if (empty($nick) || (empty($hostmask) && empty($whatsappPhone))) {
-                jsonResponse(['success' => false, 'error' => 'Nick és hostmask (vagy WhatsApp telefonszám) kötelező'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_nick_hostmask_required')], 400);
             }
             
             // JOGOSULTSÁG ELLENŐRZÉS
@@ -95,22 +118,22 @@ try {
             if ($newRoleLevel > $currentRoleLevel) {
                 jsonResponse([
                     'success' => false, 
-                    'error' => "Nem adhatsz magasabb szerepkört mint a sajátod ($currentRole)"
+                    'error' => tf('api_no_higher_role', ['role' => $currentRole])
                 ], 403);
             }
             
             // 2. Szerepkör-specifikus szabályok
             if ($currentRole === 'vip') {
                 if ($newRole !== 'vip') {
-                    jsonResponse(['success' => false, 'error' => 'VIP csak VIP szerepkört adhat'], 403);
+                    jsonResponse(['success' => false, 'error' => t('api_vip_grant_vip_only')], 403);
                 }
             } elseif ($currentRole === 'mod') {
                 if (!in_array($newRole, ['vip', 'mod'])) {
-                    jsonResponse(['success' => false, 'error' => 'Moderátor csak VIP vagy Mod szerepkört adhat'], 403);
+                    jsonResponse(['success' => false, 'error' => t('api_mod_grant_scope')], 403);
                 }
             } elseif ($currentRole === 'admin') {
                 if ($newRole === 'owner') {
-                    jsonResponse(['success' => false, 'error' => 'Admin nem adhat owner szerepkört'], 403);
+                    jsonResponse(['success' => false, 'error' => t('api_admin_no_owner')], 403);
                 }
             }
             
@@ -159,7 +182,7 @@ case 'users_update':
     $id = sanitize($_POST['id'] ?? '');
     
     if (empty($id)) {
-        jsonResponse(['success' => false, 'error' => 'Missing user ID'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_missing_user_id')], 400);
     }
     
     // 2. Lekérjük a jelenlegi user adatait (jogosultság ellenőrzéshez)
@@ -181,7 +204,7 @@ case 'users_update':
     }
     
     if (!$targetUser) {
-        jsonResponse(['success' => false, 'error' => 'User not found'], 404);
+        jsonResponse(['success' => false, 'error' => t('api_user_not_found')], 404);
     }
     
     $targetRole = $targetUser['role'] ?? 'vip';
@@ -206,7 +229,7 @@ case 'users_update':
     if (!$canEdit) {
         jsonResponse([
             'success' => false, 
-            'error' => "Nincs jogosultságod szerkeszteni: $targetNick ($targetRole)"
+            'error' => tf('api_edit_user_denied', ['user' => $targetNick, 'role' => $targetRole])
         ], 403);
     }
     
@@ -224,9 +247,19 @@ case 'users_update':
     }
 
     // WhatsApp telefonszám: privát, csak admin/owner módosíthatja.
-    // Üres érték = kötés törlése.
+    // Üres érték = kötés törlése. Owner saját magát is kötheti.
     if (isset($_POST['whatsapp_phone']) && in_array($currentRole, ['admin', 'owner'])) {
         $updateData['whatsapp_phone'] = sanitize($_POST['whatsapp_phone']);
+    }
+
+    // Owner mindenkit és minden mezőt szerkeszthet (saját magát is):
+    // nick, added_by, csatorna jogok, WhatsApp hostmask, dátumok.
+    if ($currentRole === 'owner') {
+        foreach (['nick', 'added_by', 'channel_roles', 'whatsapp_hostmask', 'created_at', 'last_login'] as $ownerField) {
+            if (isset($_POST[$ownerField])) {
+                $updateData[$ownerField] = sanitize($_POST[$ownerField]);
+            }
+        }
     }
     
     // ROLE - csak owner/admin változtathatja
@@ -249,13 +282,15 @@ case 'users_update':
         $updateData['invites'] = intval($_POST['invites']);
     }
     
-    // PASSWORD - ha meg van adva
+    // PASSWORD - ha meg van adva (panel "pass" néven küldi)
     if (!empty($_POST['password'])) {
         $updateData['password'] = $_POST['password']; // A Bot API majd hash-eli
+    } elseif (!empty($_POST['pass'])) {
+        $updateData['password'] = $_POST['pass'];
     }
     
     if (empty($updateData)) {
-        jsonResponse(['success' => false, 'error' => 'No fields to update'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_no_fields_update')], 400);
     }
     
     // 5. KÜLDÉS A BOT API-nak
@@ -271,7 +306,7 @@ case 'users_update':
     // 6. SIKERES MENTÉS
     jsonResponse([
         'success' => true,
-        'message' => 'User updated successfully',
+        'message' => t('api_user_updated'),
         'user' => $result['user'] ?? []
     ]);
     break;
@@ -283,7 +318,7 @@ case 'users_delete':
     $id = intval($input['id'] ?? 0);
     
     if ($id === 0) {
-        jsonResponse(['success' => false, 'error' => 'Missing user ID'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_missing_user_id')], 400);
     }
     
     // 1. Lekérjük a felhasználó adatait
@@ -311,19 +346,19 @@ case 'users_delete':
     }
     
     if (!$user) {
-        jsonResponse(['success' => false, 'error' => 'User not found'], 404);
+        jsonResponse(['success' => false, 'error' => t('api_user_not_found')], 404);
     }
     
     $targetUser = $user['username'] ?? $user['nick'] ?? '';
     $targetRole = $user['role'] ?? 'vip';
     
     if (empty($targetUser)) {
-        jsonResponse(['success' => false, 'error' => 'Invalid user data'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_invalid_user_data')], 400);
     }
     
     // 2. Saját magát nem törlheti
     if ($targetUser === $currentUser) {
-        jsonResponse(['success' => false, 'error' => 'Saját fiókodat nem törölheted'], 403);
+        jsonResponse(['success' => false, 'error' => t('api_delete_own_account_denied')], 403);
     }
     
     // 3. JOGOSULTSÁG ELLENŐRZÉS
@@ -340,7 +375,7 @@ case 'users_delete':
     if (!$canDelete) {
         jsonResponse([
             'success' => false, 
-            'error' => "Nincs jogosultságod törölni: $targetUser ($targetRole)"
+            'error' => tf('api_delete_user_denied', ['user' => $targetUser, 'role' => $targetRole])
         ], 403);
     }
     
@@ -435,7 +470,7 @@ case 'users_get':
     $id = sanitize($_GET['id'] ?? ''); 
     
     if (empty($id)) {
-        jsonResponse(['success' => false, 'error' => 'Missing user ID'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_missing_user_id')], 400);
     }
     
     // 1. Lekérjük az összes usert
@@ -460,7 +495,7 @@ case 'users_get':
     }
     
     if (!$user) {
-        jsonResponse(['success' => false, 'error' => 'User not found'], 404);
+        jsonResponse(['success' => false, 'error' => t('api_user_not_found')], 404);
     }
     
     // ✅ Konvertáljuk ugyanúgy, mint a users_list-ben
@@ -505,7 +540,7 @@ case 'users_get':
     if (!$canView) {
         jsonResponse([
             'success' => false, 
-            'error' => "Nincs jogosultságod megtekinteni: $targetUser ($targetRole)"
+            'error' => tf('api_view_user_denied', ['user' => $targetUser, 'role' => $targetRole])
         ], 403);
     }
     
@@ -524,10 +559,10 @@ case 'users_get':
 
             
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown users action: ' . $action], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_users_prefix') . $action], 400);
     }
     
 } catch (Exception $e) {
     error_log("Users API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }

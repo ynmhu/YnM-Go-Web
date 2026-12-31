@@ -1,4 +1,27 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // js/ynmusers.js - TELJES FÁJL (javítva: duplikációk kiszedve, globál függvények window-ra, closeAddUserModal fix, egységes lang kezelés)
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
 (function () {
   'use strict';
 
@@ -63,7 +86,7 @@
   async function loadUsers() {
     const tbody = document.getElementById('usersTableBody');
     if (tbody) {
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">⏳ Loading...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">⏳ ' + YT('loading') + '</td></tr>';
     }
 
     try {
@@ -72,15 +95,15 @@
       if (result.success) {
         usersData = Array.isArray(result.users) ? result.users : [];
         renderUsers(usersData);
-        showNotification(`Loaded ${result.count ?? usersData.length} users`, 'success');
+        showNotification(YTF('users_loaded', {count: result.count ?? usersData.length}), 'success');
       } else {
-        if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="error">Failed to load users</td></tr>';
-        showNotification(result.error || 'Failed to load users', 'error');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="error">' + YT('users_failed_load') + '</td></tr>';
+        showNotification(result.error || YT('users_failed_load'), 'error');
       }
     } catch (error) {
       console.error('❌ loadUsers error:', error);
-      if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="error">Error loading users</td></tr>';
-      showNotification('Error loading users: ' + error.message, 'error');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="error">' + YT('users_error_loading') + '</td></tr>';
+      showNotification(YTF('users_error_loading_msg', {error: error.message}), 'error');
     }
   }
 
@@ -96,7 +119,7 @@
 
       const id = parseInt(document.getElementById('editUserIdModal')?.value, 10);
       if (!id || Number.isNaN(id)) {
-        showNotification('Invalid user ID', 'error');
+        showNotification(YT('users_invalid_id'), 'error');
         return;
       }
 
@@ -115,30 +138,37 @@
         discord_id: document.getElementById('editDiscord')?.value?.trim() ?? '',
         telegram_id: document.getElementById('editTelegram')?.value?.trim() ?? '',
         facebook: document.getElementById('editFacebook')?.value?.trim() ?? '',
-        whatsapp_phone: document.getElementById('editWhatsappPhone')?.value?.trim() ?? ''
+        whatsapp_phone: document.getElementById('editWhatsappPhone')?.value?.trim() ?? '',
+        whatsapp_hostmask: document.getElementById('editWhatsappHostmask')?.value?.trim() ?? '',
+        channel_roles: document.getElementById('editChannelRoles')?.value?.trim() ?? '',
+        created_at: document.getElementById('editCreatedAt')?.value?.trim() ?? '',
+        last_login: document.getElementById('editLastLogin')?.value?.trim() ?? ''
       };
 
       const pass = document.getElementById('editPass')?.value ?? '';
       if (pass.trim().length > 0) data.pass = pass;
 
       // remove empty strings only (keep 0); whatsapp_phone empty
-      // means "unlink", so it must be sent even when empty
+      // means "unlink" and channel_roles empty means "clear all",
+      // so both must be sent even when empty
       Object.keys(data).forEach((k) => {
-        if (data[k] === '' && k !== 'whatsapp_phone') delete data[k];
+        if (data[k] === '' && k !== 'whatsapp_phone' && k !== 'channel_roles') delete data[k];
       });
+      if (data.created_at === YT('users_na')) delete data.created_at;
+      if (data.last_login === YT('users_na')) delete data.last_login;
 
       try {
         const result = await apiCall('users_update', data);
         if (result.success) {
-          showNotification('User updated successfully', 'success');
+          showNotification(YT('users_updated_success'), 'success');
           window.closeUserEditModal();
           loadUsers();
         } else {
-          showNotification(result.error || 'Update failed', 'error');
+          showNotification(result.error || YT('users_update_failed'), 'error');
         }
       } catch (error) {
         console.error('Update error:', error);
-        showNotification('Error updating user: ' + error.message, 'error');
+        showNotification(YTF('users_error_updating_msg', {error: error.message}), 'error');
       }
     });
   }
@@ -151,7 +181,7 @@
     if (!tbody) return;
 
     if (!users || users.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align: center;">No users found</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align: center;">' + YT('users_no_users') + '</td></tr>';
       return;
     }
 
@@ -183,8 +213,8 @@
           </select>
         </td>
         <td class="action-buttons">
-          <button class="btn-sm btn-info" onclick="openUserEditModal(${Number.isFinite(id) ? id : 0})">Edit</button>
-          <button class="btn-sm btn-danger" onclick="deleteUser(${Number.isFinite(id) ? id : 0})">🗑️</button>
+          <button class="btn-sm btn-info" onclick="openUserEditModal(${Number.isFinite(id) ? id : 0})">${YT('c_edit')}</button>
+          <button class="btn-sm btn-danger" onclick="deleteUser(${Number.isFinite(id) ? id : 0})" title="${YT('c_delete_btn')}" aria-label="${YT('c_delete_btn')}">🗑️</button>
         </td>
       `;
 
@@ -226,13 +256,13 @@
       document.getElementById('modalAddTitle') ||
       document.getElementById('modalEditTitle');
 
-    if (modalTitle) modalTitle.textContent = '➕ Add New User';
+    if (modalTitle) modalTitle.textContent = YT('users_add_new_user');
 
     const submitBtn =
       document.getElementById('submitBtn') ||
       document.querySelector('#addUserModal button[type="submit"]');
 
-    if (submitBtn) submitBtn.textContent = 'Add User';
+    if (submitBtn) submitBtn.textContent = YT('users_add_user');
 
     const addForm = document.getElementById('addUserForm');
     if (addForm) {
@@ -283,18 +313,18 @@
 
       if (result.success) {
         const msg = editMode
-          ? `✅ User #${data.id} updated successfully`
-          : `✅ User added successfully${result.user_id ? ' with ID: ' + result.user_id : ''}`;
+          ? YTF('users_updated_id_success', {id: data.id})
+          : (result.user_id ? YTF('users_added_success_id', {id: result.user_id}) : YT('users_added_success'));
 
         showNotification(msg, 'success');
         window.closeAddUserModal();
         loadUsers();
       } else {
-        showNotification(result.error || 'Operation failed', 'error');
+        showNotification(result.error || YT('users_operation_failed'), 'error');
       }
     } catch (error) {
       console.error('Save error:', error);
-      showNotification('Failed to save user: ' + error.message, 'error');
+      showNotification(YTF('users_failed_save_msg', {error: error.message}), 'error');
     }
   }
 
@@ -304,7 +334,7 @@
   async function deleteUserInternal(userId) {
     const id = parseInt(userId, 10);
     if (!id || Number.isNaN(id)) {
-      showNotification('Invalid user ID', 'error');
+      showNotification(YT('users_invalid_id'), 'error');
       return;
     }
 
@@ -313,21 +343,21 @@
 
     // confirmAction hiány esetén fallback
     const ok = (typeof window.confirmAction === 'function')
-      ? window.confirmAction(`Are you sure you want to delete user "${nick}"?`)
-      : window.confirm(`Are you sure you want to delete user "${nick}"?`);
+      ? window.confirmAction(YTF('users_delete_confirm', {nick: nick}))
+      : window.confirm(YTF('users_delete_confirm', {nick: nick}));
 
     if (!ok) return;
 
     try {
       const result = await apiCall('users_delete', { id });
       if (result.success) {
-        showNotification('User deleted successfully', 'success');
+        showNotification(YT('users_deleted_success'), 'success');
         loadUsers();
       } else {
-        showNotification(result.error || 'Delete failed', 'error');
+        showNotification(result.error || YT('users_delete_failed'), 'error');
       }
     } catch (error) {
-      showNotification('Failed to delete user', 'error');
+      showNotification(YT('users_failed_delete'), 'error');
     }
   }
 
@@ -347,49 +377,49 @@
     content.innerHTML = `
       <div class="user-details">
         <div class="detail-section">
-          <h3>📋 Basic Information</h3>
+          <h3>${YT('users_basic_info')}</h3>
           <div class="detail-grid">
             <div class="detail-item"><strong>ID:</strong> ${sanitizeInput(String(user.id))}</div>
-            <div class="detail-item"><strong>Nick:</strong> ${sanitizeInput(user.nick || '')}</div>
-            <div class="detail-item"><strong>Email:</strong> ${sanitizeInput(user.email || 'Not set')}</div>
-            <div class="detail-item"><strong>Role:</strong> <span class="badge badge-${getRoleClass(user.role)}">${sanitizeInput(String(user.role || '').toUpperCase())}</span></div>
-            <div class="detail-item"><strong>IRC Hostmask:</strong> <code>${sanitizeInput(user.hostmask || '')}</code></div>
-            <div class="detail-item"><strong>📱 WhatsApp:</strong> ${sanitizeInput(user.whatsapp_phone || 'Nincs kötve')}</div>
-            <div class="detail-item"><strong>WhatsApp hostmask:</strong> <code>${sanitizeInput(user.whatsapp_hostmask || '')}</code></div>
-            <div class="detail-item"><strong>Csatorna jogok:</strong> ${sanitizeInput(user.channel_roles || 'Nincs')}</div>
-            <div class="detail-item"><strong>Language:</strong> ${sanitizeInput(lang.toUpperCase())}</div>
-            <div class="detail-item"><strong>Command Char:</strong> <code>${sanitizeInput(user.mychar || '!')}</code></div>
-            <div class="detail-item"><strong>Invites:</strong> ${sanitizeInput(String(user.invites ?? 0))}</div>
+            <div class="detail-item"><strong>${YT('nick')}:</strong> ${sanitizeInput(user.nick || '')}</div>
+            <div class="detail-item"><strong>${YT('users_email')}:</strong> ${sanitizeInput(user.email || YT('c_not_set'))}</div>
+            <div class="detail-item"><strong>${YT('users_role')}:</strong> <span class="badge badge-${getRoleClass(user.role)}">${sanitizeInput(String(user.role || '').toUpperCase())}</span></div>
+            <div class="detail-item"><strong>${YT('users_irc_hostmask')}:</strong> <code>${sanitizeInput(user.hostmask || '')}</code></div>
+            <div class="detail-item"><strong>${YT('users_whatsapp')}:</strong> ${sanitizeInput(user.whatsapp_phone || YT('users_wa_not_linked'))}</div>
+            <div class="detail-item"><strong>${YT('users_wa_hostmask_label')}:</strong> <code>${sanitizeInput(user.whatsapp_hostmask || '')}</code></div>
+            <div class="detail-item"><strong>${YT('users_channel_roles')}:</strong> ${sanitizeInput(user.channel_roles || YT('users_none'))}</div>
+            <div class="detail-item"><strong>${YT('language')}:</strong> ${sanitizeInput(lang.toUpperCase())}</div>
+            <div class="detail-item"><strong>${YT('users_command_char')}:</strong> <code>${sanitizeInput(user.mychar || '!')}</code></div>
+            <div class="detail-item"><strong>${YT('users_invites')}:</strong> ${sanitizeInput(String(user.invites ?? 0))}</div>
           </div>
         </div>
 
         ${user.welcome ? `
         <div class="detail-section">
-          <h3>💬 Welcome Message</h3>
+          <h3>💬 ${YT('users_welcome_msg')}</h3>
           <div class="welcome-msg">${sanitizeInput(user.welcome)}</div>
         </div>` : ''}
 
         <div class="detail-section">
-          <h3>🔗 Social Links</h3>
+          <h3>${YT('users_social_links')}</h3>
           <div class="detail-grid">
-            <div class="detail-item"><strong>Discord:</strong> ${sanitizeInput(user.discord_id || 'Not linked')}</div>
-            <div class="detail-item"><strong>Telegram:</strong> ${sanitizeInput(user.telegram_id || 'Not linked')}</div>
-            <div class="detail-item"><strong>Facebook:</strong> ${sanitizeInput(user.facebook || 'Not linked')}</div>
+            <div class="detail-item"><strong>Discord:</strong> ${sanitizeInput(user.discord_id || YT('users_not_linked'))}</div>
+            <div class="detail-item"><strong>Telegram:</strong> ${sanitizeInput(user.telegram_id || YT('users_not_linked'))}</div>
+            <div class="detail-item"><strong>Facebook:</strong> ${sanitizeInput(user.facebook || YT('users_not_linked'))}</div>
           </div>
         </div>
 
         <div class="detail-section">
-          <h3>📅 Timestamps</h3>
+          <h3>${YT('users_timestamps')}</h3>
           <div class="detail-grid">
-            <div class="detail-item"><strong>Created:</strong> ${sanitizeInput(formatDate(user.created_at))}</div>
-            <div class="detail-item"><strong>Last Login:</strong> ${sanitizeInput(formatDate(user.last_login) || 'Never')}</div>
-            <div class="detail-item"><strong>Added By:</strong> ${sanitizeInput(user.added_by || 'System')}</div>
+            <div class="detail-item"><strong>${YT('users_created')}:</strong> ${sanitizeInput(formatDate(user.created_at))}</div>
+            <div class="detail-item"><strong>${YT('users_last_login')}</strong> ${sanitizeInput(formatDate(user.last_login) || YT('users_never'))}</div>
+            <div class="detail-item"><strong>${YT('users_added_by')}:</strong> ${sanitizeInput(user.added_by || YT('users_system'))}</div>
           </div>
         </div>
 
         <div class="modal-actions" style="margin-top: 20px;">
-          <button class="btn btn-primary" onclick="openUserEditModal(${id}); closeViewUserModal();">Edit User</button>
-          <button class="btn btn-secondary" onclick="closeViewUserModal()">Close</button>
+          <button class="btn btn-primary" onclick="openUserEditModal(${id}); closeViewUserModal();">${YT('users_edit_user')}</button>
+          <button class="btn btn-secondary" onclick="closeViewUserModal()">${YT('close')}</button>
         </div>
       </div>
     `;
@@ -403,19 +433,19 @@
   async function openUserEditModalInternal(userId) {
     const id = parseInt(userId, 10);
     if (!id || id <= 0 || Number.isNaN(id)) {
-      showNotification('Invalid user ID: ' + userId, 'error');
+      showNotification(YTF('users_invalid_id_msg', {id: userId}), 'error');
       return;
     }
 
     try {
       const result = await apiCall('users_get', { id }, 'GET');
       if (!result.success) {
-        showNotification(result.error || 'Failed to load user data', 'error');
+        showNotification(result.error || YT('users_failed_load_data'), 'error');
         return;
       }
 
       const user = result.user || {};
-      document.getElementById('modalEditTitle').textContent = `👤 Edit User #${user.id}`;
+      document.getElementById('modalEditTitle').textContent = YTF('users_edit_user_id', {id: user.id});
 
       document.getElementById('editUserIdModal').value = user.id ?? id;
       document.getElementById('editNick').value = user.nick || '';
@@ -441,8 +471,8 @@
       document.getElementById('editTelegram').value = user.telegram_id || '';
       document.getElementById('editFacebook').value = user.facebook || '';
       document.getElementById('editPass').value = '';
-      document.getElementById('editCreatedAt').value = user.created_at || 'N/A';
-      document.getElementById('editLastLogin').value = user.last_login || 'N/A';
+      document.getElementById('editCreatedAt').value = user.created_at || YT('users_na');
+      document.getElementById('editLastLogin').value = user.last_login || YT('users_na');
 
       const mycharSelect = document.getElementById('editMychar');
       if (mycharSelect) mycharSelect.value = user.mychar || '!';
@@ -450,7 +480,7 @@
       openModal('userEditModal');
     } catch (error) {
       console.error('❌ Error loading user:', error);
-      showNotification('Failed to load user data: ' + error.message, 'error');
+      showNotification(YTF('users_failed_load_data_msg', {error: error.message}), 'error');
     }
   }
 
@@ -460,7 +490,7 @@
   async function updateUserFieldInternal(userId, field, element) {
     const id = parseInt(userId, 10);
     if (!id || Number.isNaN(id)) {
-      showNotification('Invalid user ID', 'error');
+      showNotification(YT('users_invalid_id'), 'error');
       return;
     }
 
@@ -474,17 +504,17 @@
     try {
       const result = await apiCall('users_update', { id, [field]: value });
       if (result.success) {
-        showNotification('User updated', 'success');
+        showNotification(YT('users_user_updated'), 'success');
         if (element) {
           element.style.backgroundColor = '#d4edda';
           setTimeout(() => { element.style.backgroundColor = ''; }, 900);
         }
       } else {
-        showNotification(result.error || 'Update failed', 'error');
+        showNotification(result.error || YT('users_update_failed'), 'error');
         loadUsers();
       }
     } catch (e) {
-      showNotification('Error updating user', 'error');
+      showNotification(YT('users_error_updating'), 'error');
       loadUsers();
     }
   }
@@ -493,7 +523,7 @@
   // EXPORT CSV
   // =====================
   function exportUsersInternal() {
-    const csv = ['ID,Nick,Email,Role,Hostmask,Lang,MyChar,Invites,Created,Last Login'];
+    const csv = [['ID', YT('nick'), YT('users_email'), YT('users_role'), YT('users_hostmask'), YT('users_lang_short'), 'MyChar', YT('users_invites'), YT('users_created'), YT('users_last_login')].join(',')];
 
     usersData.forEach((user) => {
       const lang = normalizeLang(user.lang);
@@ -519,7 +549,7 @@
     a.click();
     window.URL.revokeObjectURL(url);
 
-    showNotification('Users exported successfully', 'success');
+    showNotification(YT('users_exported_success'), 'success');
   }
 
   // =====================
@@ -554,9 +584,9 @@
   }
 
   function formatDate(dateString) {
-    if (!dateString) return 'N/A';
+    if (!dateString) return YT('users_na');
     const date = new Date(dateString);
-    if (Number.isNaN(date.getTime())) return 'N/A';
+    if (Number.isNaN(date.getTime())) return YT('users_na');
     return date.toLocaleString();
   }
 
@@ -602,9 +632,9 @@
 
   function getLangName(langCode) {
     const n = normalizeLang(langCode);
-    if (n === 'en') return 'English';
-    if (n === 'hu') return 'Hungarian';
-    if (n === 'ro') return 'Romanian';
+    if (n === 'en') return YT('users_lang_en');
+    if (n === 'hu') return YT('users_lang_hu');
+    if (n === 'ro') return YT('users_lang_ro');
     return String(langCode || '');
   }
 

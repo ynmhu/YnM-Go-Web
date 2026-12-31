@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/ynm_api_channels_mode.php - Channel Modes API kezelés (Go backend adapter)
 
 $currentUser = $_SESSION['username'] ?? 'unknown';
@@ -59,18 +82,18 @@ try {
             error_log("channels_mode_update - ID: $id, Channel: '$channel_name', Mode: '$mode', Param: '$param', User: $currentUser");
             
             if ($id === 0 && empty($channel_name)) {
-                jsonResponse(['success' => false, 'error' => 'Channel ID or name is required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_channel_id_name_required')], 400);
             }
             
             if (empty($mode)) {
-                jsonResponse(['success' => false, 'error' => 'Mode is required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_mode_required')], 400);
             }
             
             // 1. Jogosultság ellenőrzése
             if (!canModifyChannelMode($currentRole)) {
                 jsonResponse([
                     'success' => false,
-                    'error' => 'Only Mod/Admin/Owner can modify channel modes'
+                    'error' => t('api_mode_modify_role')
                 ], 403);
             }
             
@@ -123,13 +146,13 @@ try {
             $id = intval($input['id'] ?? $_POST['id'] ?? $_GET['id'] ?? 0);
             
             if ($id === 0) {
-                jsonResponse(['success' => false, 'error' => 'Mode ID is required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_mode_id_required')], 400);
             }
             
             if (!canModifyChannelMode($currentRole)) {
                 jsonResponse([
                     'success' => false,
-                    'error' => 'Only Mod/Admin/Owner can reset channel modes'
+                    'error' => t('api_mode_reset_role')
                 ], 403);
             }
             
@@ -229,11 +252,11 @@ try {
             break;
             
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown channels_mode action'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_channels_mode')], 400);
     }
     
 } catch (Exception $e) {
     error_log("Channel Modes API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }
 ?>

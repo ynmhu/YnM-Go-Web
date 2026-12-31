@@ -1,3 +1,26 @@
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+window.YT=window.YT||function(k){return k;};window.YTF=window.YTF||function(k){return k;};
+
 // logs.js - Teljes JavaScript funkciók az audit log rendszerhez
 console.log('✅ showCleanupModal function:', typeof showCleanupModal);
 console.log('✅ window.showCleanupModal:', window.showCleanupModal);
@@ -83,18 +106,18 @@ async function loadLogs(silent = false) {
         
         const contentType = response.headers.get('content-type');
         if (!contentType?.includes('application/json')) {
-            throw new Error('Server returned non-JSON response');
+            throw new Error(YT('logs2_server_non_json'));
         }
         
         const data = await response.json();
-        if (!data.success) throw new Error(data.error || 'Failed to load logs');
+        if (!data.success) throw new Error(data.error || YT('logs2_load_failed'));
         
         currentLogs = data.logs || [];
         displayLogs(currentLogs);
         
     } catch (error) {
         console.error('❌ Load logs error:', error);
-        if (!silent) showError('Failed to load logs: ' + error.message);
+        if (!silent) showError(YTF('logs2_load_failed_msg', {error: error.message}));
         displayLogs([]);
     }
 }
@@ -115,7 +138,7 @@ function displayLogs(logs) {
         container.innerHTML = `
             <div class="empty-state">
                 <i class="fas fa-inbox"></i>
-                <p>No logs found</p>
+                <p>${YT('logs2_no_logs')}</p>
             </div>
         `;
         return;
@@ -125,10 +148,10 @@ function displayLogs(logs) {
         <div class="table-controls">
             <label>
                 <input type="checkbox" id="select-all-logs-main">
-                Select All
+                ${YT('logs2_select_all')}
             </label>
             <button id="delete-selected-btn" class="btn btn-danger" style="display:none;">
-                <i class="fas fa-trash"></i> Delete Selected
+                <i class="fas fa-trash"></i> ${YT('logs2_delete_selected')}
             </button>
         </div>
         <table class="logs-table">
@@ -136,15 +159,15 @@ function displayLogs(logs) {
                 <tr>
                     <th width="40"><input type="checkbox" id="select-all-logs-table"></th>
                     <th>ID</th>
-                    <th>Source</th>
-                    <th>NickName</th>
-                    <th>Action</th>
-                    <th>IP Address</th>
-                    <th>Details</th>
-                    <th>Channel</th>
-					<th>Command</th>
-					<th>Timestamp</th>
-					<th>View</th>  
+                    <th>${YT('logs2_col_source')}</th>
+                    <th>${YT('logs2_col_nickname')}</th>
+                    <th>${YT('logs2_col_action')}</th>
+                    <th>${YT('logs2_col_ip')}</th>
+                    <th>${YT('logs2_col_details')}</th>
+                    <th>${YT('logs2_col_channel')}</th>
+					<th>${YT('logs2_col_command')}</th>
+					<th>${YT('logs2_col_timestamp')}</th>
+					<th>${YT('logs2_col_view')}</th>  
                 </tr>
             </thead>
             <tbody>
@@ -154,7 +177,7 @@ function displayLogs(logs) {
         const actionIcon = getActionIcon(log.action);
         const actionClass = getActionClass(log.action);
         const truncatedDetails = truncateText(log.details || '', 50);
-        const source = log.source || 'unknown';
+        const source = log.source || YT('logs2_unknown');
         const sourceIcon = source === 'web' ? '🌐' : '🤖';
         const sourceClass = source === 'web' ? 'source-web' : 'source-bot';
         
@@ -165,13 +188,13 @@ function displayLogs(logs) {
         </td>
         <td>${log.id}</td>
         <td>
-            <span class="source-badge ${sourceClass}" title="${source === 'web' ? 'Web Interface' : 'IRC Bot'}">
+            <span class="source-badge ${sourceClass}" title="${source === 'web' ? YT('logs2_web_interface') : YT('logs2_irc_bot')}">
                 ${sourceIcon} ${source.toUpperCase()}
             </span>
         </td>
         <td>
             <span class="user-badge role-${log.user_role || 'vip'}">
-                ${escapeHtml(log.username || 'unknown')}
+                ${escapeHtml(log.username || YT('logs2_unknown'))}
             </span>
         </td>
         <td>
@@ -189,7 +212,7 @@ function displayLogs(logs) {
         <td>${escapeHtml(log.command || 'N/A')}</td>   <!-- ÚJ: Command oszlop -->
         <td class="monospace">${formatTimestamp(log.timestamp)}</td>
         <td>                                          <!-- ÚJ: View oszlop -->
-            <button class="btn-icon" onclick="viewLogDetails(${log.id})" title="View Details">
+            <button class="btn-icon" onclick="viewLogDetails(${log.id})" title="${YT('logs2_view_details')}">
                 <i class="fas fa-eye"></i>
             </button>
         </td>
@@ -213,14 +236,14 @@ function refreshLogs() {
     console.log('🔄 Manual refresh requested');
     loadLogs();
     loadStats();
-    showSuccess('Logs refreshed successfully');
+    showSuccess(YT('logs2_refreshed_ok'));
 }
 
 // VAGY ha már van loadLogs() és loadStats(), egyszerűbben:
 function refreshLogs() {
     loadLogs();
     loadStats();
-    showSuccess('Logs refreshed');
+    showSuccess(YT('logs2_refreshed'));
 }
 // ============================
 // TÁBLÁZAT EVENT LISTENERS
@@ -287,7 +310,7 @@ function updateDeleteButtonState() {
     if (deleteBtn) {
         if (checkboxes.length > 0) {
             deleteBtn.style.display = 'inline-block';
-            deleteBtn.textContent = `Delete Selected (${checkboxes.length})`;
+            deleteBtn.textContent = YTF('logs2_delete_selected_count', {count: checkboxes.length});
         } else {
             deleteBtn.style.display = 'none';
         }
@@ -312,13 +335,13 @@ async function loadStats(silent = false) {
         if (!contentType || !contentType.includes('application/json')) {
             const text = await response.text();
             console.error('❌ Non-JSON response:', text.substring(0, 200));
-            throw new Error('Server returned HTML instead of JSON');
+            throw new Error(YT('logs2_server_html_json'));
         }
         
         const data = await response.json();
         
         if (!data.success) {
-            throw new Error(data.error || 'Failed to load stats');
+            throw new Error(data.error || YT('logs2_load_stats_failed'));
         }
         
         currentStats = data.stats || {};
@@ -327,7 +350,7 @@ async function loadStats(silent = false) {
     } catch (error) {
         console.error('❌ Error loading stats:', error);
         if (!silent) {
-            showError('Failed to load statistics: ' + error.message);
+            showError(YTF('logs2_load_stats_failed_msg', {error: error.message}));
         }
     }
 }
@@ -417,7 +440,7 @@ function displayActionBreakdown(breakdown) {
                 <div class="circle-card-content">
                     <h4 class="circle-card-title">${getActionLabel(action)}</h4>
                     <div class="circle-card-count">${count}</div>
-                    <div class="circle-card-percentage">${percentage}% of total</div>
+                    <div class="circle-card-percentage">${YTF('logs2_pct_of_total', {pct: percentage})}</div>
                 </div>
             </div>
         `;
@@ -430,19 +453,19 @@ function displayActionBreakdown(breakdown) {
 // Helper függvény az action-hoz emberbarát címke
 function getActionLabel(action) {
     const labels = {
-        '✅': 'Successful Login',
-        '❌': 'Failed Login',
-		'⛔': 'Denied',
-        '🚪': 'Logout',
-        '🚫': 'Forbidden',
-        '🔑': 'Password Generated',
-        '🔄': 'Update',
-        '➕': 'Created',
-        '✏️': 'Edited',
-        '🗑️': 'Deleted',
-        '📤': 'Exported',
-        '🧹': 'Cleanup',
-        '⚙️': 'Settings'
+        '✅': YT('logs2_act_successful'),
+        '❌': YT('logs2_act_failed'),
+		'⛔': YT('logs2_lbl_denied'),
+        '🚪': YT('logout'),
+        '🚫': YT('logs2_lbl_forbidden'),
+        '🔑': YT('logs2_act_password_generated'),
+        '🔄': YT('logs2_lbl_update'),
+        '➕': YT('logs2_act_created'),
+        '✏️': YT('logs2_lbl_edited'),
+        '🗑️': YT('logs2_act_deleted'),
+        '📤': YT('logs2_lbl_exported'),
+        '🧹': YT('logs2_act_cleanup'),
+        '⚙️': YT('settings')
     };
     return labels[action] || action;
 }
@@ -456,7 +479,7 @@ async function viewLogDetails(logId) {
     
     if (!log) {
         console.error('❌ Log not found in memory:', logId);
-        showError('Log not found in loaded logs');
+        showError(YT('logs2_log_not_found'));
         
         // Ha nem találjuk a memóriában, próbáljuk lekérni (de a Go API-ban nincs endpoint)
         try {
@@ -468,14 +491,14 @@ async function viewLogDetails(logId) {
             const data = await response.json();
             
             if (!data.success) {
-                throw new Error(data.error || 'Failed to load log details');
+                throw new Error(data.error || YT('logs2_load_details_failed'));
             }
             
             showLogDetailsModal(data.log);
             
         } catch (error) {
             console.error('Error loading log details:', error);
-            showError('Failed to load log details: ' + error.message);
+            showError(YTF('logs2_load_details_failed_msg', {error: error.message}));
         }
         return;
     }
@@ -494,7 +517,7 @@ function showLogDetailsModal(log) {
         <div class="modal-overlay" id="log-details-modal" onclick="closeModal('log-details-modal')">
             <div class="modal-content" onclick="event.stopPropagation()">
                 <div class="modal-header">
-                    <h3><i class="fas fa-info-circle"></i> Log Details #${log.id}</h3>
+                    <h3><i class="fas fa-info-circle"></i> ${YTF('logs2_details_title', {id: log.id})}</h3>
                     <button class="modal-close" onclick="closeModal('log-details-modal')">
                         <i class="fas fa-times"></i>
                     </button>
@@ -502,42 +525,42 @@ function showLogDetailsModal(log) {
                 <div class="modal-body">
                     <div class="detail-grid">
                         <div class="detail-item">
-                            <label>Username:</label>
+                            <label>${YT('logs2_username_label')}</label>
                             <span class="user-badge role-${log.user_role || 'vip'}">
-                                ${escapeHtml(log.username || 'unknown')}
+                                ${escapeHtml(log.username || YT('logs2_unknown'))}
                             </span>
                         </div>
                         <div class="detail-item">
-                            <label>Action:</label>
+                            <label>${YT('logs2_action_label')}</label>
                             <span class="action-badge ${actionClass}">
                                 ${actionIcon} ${escapeHtml(log.action || '')}
                             </span>
                         </div>
                         <div class="detail-item">
-                            <label>Channel:</label>
+                            <label>${YT('logs2_channel_label')}</label>
                             <code>${escapeHtml(log.channel || 'N/A')}</code>
                         </div>
                         <div class="detail-item">
-                            <label>Command:</label>
+                            <label>${YT('logs2_command_label')}</label>
                             <code>${escapeHtml(log.command || 'N/A')}</code>
                         </div>
                         <div class="detail-item">
-                            <label>IP Address:</label>
+                            <label>${YT('logs2_ip_label')}</label>
                             <code>${escapeHtml(log.ip_address || 'N/A')}</code>
                         </div>
                         <div class="detail-item">
-                            <label>Timestamp:</label>
+                            <label>${YT('logs2_timestamp_label')}</label>
                             <code>${formatTimestamp(log.timestamp)}</code>
                         </div>
                         <div class="detail-item full-width">
-                            <label>Details:</label>
+                            <label>${YT('logs2_details_label')}</label>
                             <pre class="details-pre">${escapeHtml(log.details || 'N/A')}</pre>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" onclick="closeModal('log-details-modal')">
-                        Close
+                        ${YT('close')}
                     </button>
                 </div>
             </div>
@@ -562,7 +585,7 @@ async function exportLogs() {
         const data = await response.json();
         
         if (!data.success) {
-            throw new Error(data.error || 'Export failed');
+            throw new Error(data.error || YT('logs2_export_failed'));
         }
         
         // CSV letöltés
@@ -576,11 +599,11 @@ async function exportLogs() {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
         
-        showSuccess(`Exported ${data.count} logs successfully`);
+        showSuccess(YTF('logs2_exported_count', {count: data.count}));
         
     } catch (error) {
         console.error('Export error:', error);
-        showError('Export failed: ' + error.message);
+        showError(YTF('logs2_export_failed_msg', {error: error.message}));
     } finally {
         hideLoading('export-logs-btn');
     }
@@ -602,33 +625,33 @@ function showCleanupModal() {
         <div class="modal-overlay" id="cleanup-modal" onclick="closeModal('cleanup-modal')">
             <div class="modal-content" onclick="event.stopPropagation()">
                 <div class="modal-header">
-                    <h3><i class="fas fa-broom"></i> Cleanup Old Logs</h3>
+                    <h3><i class="fas fa-broom"></i> ${YT('logs2_cleanup_old')}</h3>
                     <button class="modal-close" onclick="closeModal('cleanup-modal')">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
                 <div class="modal-body">
-                    <p>Delete logs older than:</p>
+                    <p>${YT('logs2_delete_older_than')}</p>
 					<select id="cleanup-days" class="form-control">
-						<option value="10">10 days</option>
-						<option value="30">30 days</option>
-						<option value="60">60 days</option>
-						<option value="90" selected>90 days</option>
-						<option value="180">180 days</option>
-						<option value="365">1 year</option>
-						<option value="0">Everything (all logs)</option>
+						<option value="10">${YTF('logs2_days_opt', {count: 10})}</option>
+						<option value="30">${YTF('logs2_days_opt', {count: 30})}</option>
+						<option value="60">${YTF('logs2_days_opt', {count: 60})}</option>
+						<option value="90" selected>${YTF('logs2_days_opt', {count: 90})}</option>
+						<option value="180">${YTF('logs2_days_opt', {count: 180})}</option>
+						<option value="365">${YT('logs2_year_opt')}</option>
+						<option value="0">${YT('logs2_everything_opt')}</option>
 					</select>
                     <p class="warning-text">
                         <i class="fas fa-exclamation-triangle"></i>
-                        This action cannot be undone!
+                        ${YT('logs2_cannot_undo')}
                     </p>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" onclick="closeModal('cleanup-modal')">
-                        Cancel
+                        ${YT('cancel')}
                     </button>
                     <button class="btn btn-danger" onclick="executeCleanup()">
-                        <i class="fas fa-broom"></i> Delete Old Logs
+                        <i class="fas fa-broom"></i> ${YT('logs2_delete_old_logs')}
                     </button>
                 </div>
             </div>
@@ -645,7 +668,7 @@ function showCleanupModal() {
 async function executeCleanup() {
     const daysSelect = document.getElementById('cleanup-days');
     if (!daysSelect) {
-        showError('Cleanup days selector not found');
+        showError(YT('logs2_cleanup_selector_missing'));
         return;
     }
     
@@ -653,26 +676,19 @@ async function executeCleanup() {
     
     // EXTRA CONFIRMATION FOR "EVERYTHING" OPTION
     if (days === 0) {
-        const confirmed = confirm(
-            '⚠️ DANGER: This will delete ALL audit logs permanently!\n\n' +
-            'This action cannot be undone.\n\n' +
-            'Are you absolutely sure you want to delete EVERYTHING?'
-        );
+        const confirmed = confirm(YT('logs2_danger_delete_all'));
         
         if (!confirmed) {
-            showInfo('Everything cleanup cancelled');
+            showInfo(YT('logs2_everything_cancelled'));
             closeModal('cleanup-modal');
             return;
         }
         
         // Double confirmation for "Everything"
-        const finalConfirm = prompt(
-            'FINAL WARNING: This will delete ALL audit logs.\n\n' +
-            'Type "DELETE EVERYTHING" to confirm:'
-        );
+        const finalConfirm = prompt(YT('logs2_final_warning'));
         
         if (finalConfirm !== 'DELETE EVERYTHING') {
-            showError('Everything cleanup cancelled - confirmation failed');
+            showError(YT('logs2_everything_cancelled_failed'));
             closeModal('cleanup-modal');
             return;
         }
@@ -709,20 +725,20 @@ async function executeCleanup() {
             
             // If we got HTML, probably PHP error
             if (responseText.includes('<br />') || responseText.includes('<b>')) {
-                throw new Error('PHP error returned: ' + responseText.replace(/<[^>]*>/g, '').substring(0, 200));
+                throw new Error(YTF('logs2_php_error', {error: responseText.replace(/<[^>]*>/g, '').substring(0, 200)}));
             } else {
-                throw new Error('Invalid JSON response: ' + responseText.substring(0, 200));
+                throw new Error(YTF('logs2_invalid_json', {error: responseText.substring(0, 200)}));
             }
         }
         
         if (!data.success) {
-            throw new Error(data.error || 'Cleanup failed');
+            throw new Error(data.error || YT('logs2_cleanup_failed'));
         }
         
         if (days === 0) {
-            showSuccess(`✅ Deleted ALL logs (${data.deleted_count} total)`);
+            showSuccess(YTF('logs2_deleted_all', {count: data.deleted_count}));
         } else {
-            showSuccess(`✅ Deleted ${data.deleted_count} logs older than ${days} days`);
+            showSuccess(YTF('logs2_deleted_older', {count: data.deleted_count, days: days}));
         }
         
         // Refresh logs and stats
@@ -731,7 +747,7 @@ async function executeCleanup() {
         
     } catch (error) {
         console.error('Cleanup error:', error);
-        showError('Cleanup failed: ' + error.message);
+        showError(YTF('logs2_cleanup_failed_msg', {error: error.message}));
     } finally {
         hideLoading('cleanup-logs-btn');
     }
@@ -752,16 +768,16 @@ async function loadTodayLogs() {
         const data = await response.json();
         
         if (!data.success) {
-            throw new Error(data.error || 'Failed to load today logs');
+            throw new Error(data.error || YT('logs2_load_today_failed'));
         }
         
         currentLogs = data.logs || [];
         displayLogs(currentLogs);
-        showSuccess(`Showing ${currentLogs.length} logs from today`);
+        showSuccess(YTF('logs2_showing_today', {count: currentLogs.length}));
         
     } catch (error) {
         console.error('Error loading today logs:', error);
-        showError('Failed to load today logs: ' + error.message);
+        showError(YTF('logs2_load_today_failed_msg', {error: error.message}));
     } finally {
         hideLoading('today-logs-btn');
     }
@@ -775,11 +791,11 @@ async function deleteSelectedLogs() {
     const ids = Array.from(checkboxes).map(cb => parseInt(cb.dataset.id));
     
     if (ids.length === 0) {
-        showError('No logs selected');
+        showError(YT('logs2_no_logs_selected'));
         return;
     }
     
-    if (!confirm(`Are you sure you want to delete ${ids.length} logs? This cannot be undone!`)) {
+    if (!confirm(YTF('logs2_confirm_delete_logs', {count: ids.length}))) {
         return;
     }
     
@@ -805,23 +821,23 @@ async function deleteSelectedLogs() {
         if (!contentType?.includes('application/json')) {
             const text = await response.text();
             console.error('Non-JSON response:', text.substring(0, 500));
-            throw new Error('Server returned HTML instead of JSON');
+            throw new Error(YT('logs2_server_html_json'));
         }
         
         const data = await response.json();
         console.log('Delete response:', data);
         
         if (!data.success) {
-            throw new Error(data.error || 'Delete failed');
+            throw new Error(data.error || YT('logs2_delete_failed'));
         }
         
-        showSuccess(`Deleted ${data.deleted_count} log(s) successfully`);
+        showSuccess(YTF('logs2_deleted_logs_ok', {count: data.deleted_count}));
         loadLogs();
         loadStats();
         
     } catch (error) {
         console.error('Delete error:', error);
-        showError('Delete failed: ' + error.message);
+        showError(YTF('logs2_delete_failed_msg', {error: error.message}));
     } finally {
         hideLoading('delete-selected-btn');
     }
@@ -862,7 +878,7 @@ function formatTimestamp(timestamp) {
     
     try {
         const date = new Date(timestamp);
-        return date.toLocaleString('hu-HU', {
+        return date.toLocaleString(({hu:'hu-HU',ro:'ro-RO',en:'en-GB',ru:'ru-RU'}[document.documentElement.lang]||'en-GB'), {
             year: 'numeric',
             month: '2-digit',
             day: '2-digit',

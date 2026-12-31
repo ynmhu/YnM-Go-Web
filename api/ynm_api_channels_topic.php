@@ -1,4 +1,27 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
+
 // api/ynm_api_channels_topic.php - Channel Topics API kezelés
 
 // VÁLTOZÓK INICIALIZÁLÁSA
@@ -98,14 +121,14 @@ try {
             error_log("channels_topic_update - ID: $id, Topic: '$topic', User: $currentUser");
             
             if ($id === 0) {
-                jsonResponse(['success' => false, 'error' => 'Channel ID is required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_channel_id_required')], 400);
             }
             
             // 1. Jogosultság ellenőrzése
             if (!canModifyChannelTopic($currentRole, $currentUser, '')) {
                 jsonResponse([
                     'success' => false,
-                    'error' => 'Csak VIP/Mod/Admin/Owner módosíthatja a topic-ot'
+                    'error' => t('api_topic_modify_role')
                 ], 403);
             }
             
@@ -125,7 +148,7 @@ try {
             }
             
             if (!$channelName) {
-                jsonResponse(['success' => false, 'error' => 'Channel not found'], 404);
+                jsonResponse(['success' => false, 'error' => t('api_channel_not_found')], 404);
             }
             
             // 3. VIP/Mod csak a saját csatornáit módosíthatja
@@ -143,7 +166,7 @@ try {
                 if (!$hasAccess) {
                     jsonResponse([
                         'success' => false,
-                        'error' => 'Nincs jogosultságod ehhez a csatornához'
+                        'error' => t('api_no_channel_permission')
                     ], 403);
                 }
             }
@@ -188,14 +211,14 @@ try {
             $id = intval($input['id'] ?? $_POST['id'] ?? $_GET['id'] ?? 0);
             
             if ($id === 0) {
-                jsonResponse(['success' => false, 'error' => 'Channel ID is required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_channel_id_required')], 400);
             }
             
             // Jogosultság ellenőrzése
             if (!canModifyChannelTopic($currentRole, $currentUser, '')) {
                 jsonResponse([
                     'success' => false,
-                    'error' => 'Csak VIP/Mod/Admin/Owner törölheti a topic-ot'
+                    'error' => t('api_topic_clear_role')
                 ], 403);
             }
             
@@ -220,7 +243,7 @@ try {
             
             jsonResponse([
                 'success' => true,
-                'message' => 'Topic cleared successfully',
+                'message' => t('api_topic_cleared'),
                 'bot_action' => $result['bot_action'] ?? null
             ]);
             break;
@@ -289,11 +312,11 @@ try {
             break;
             
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown channels_topic action'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_channels_topic')], 400);
     }
     
 } catch (Exception $e) {
     error_log("Channel Topics API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }
 ?>

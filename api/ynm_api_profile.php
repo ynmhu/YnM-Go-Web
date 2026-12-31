@@ -1,4 +1,26 @@
 <?php
+// ╔══════════════════════════════════════════════════════════
+// ║                      YnM-Go IRC Bot
+// ║        Modern, többhálózatos IRC-bot Go nyelven
+// ╠══════════════════════════════════════════════════════════
+// ║  Szerzői jog © 2025–2026 Márkus (markus@ynm.hu)
+// ║
+// ║  🌐 https://ynm.hu        – YnM főoldal
+// ║  🤖 https://ynm-go.ynm.hu – Bot oldala és dokumentáció
+// ║  🐳 https://bot.ynm.hu    – Docker verzió panelje
+// ║  🧪 https://demo.ynm.hu   – Online demo
+// ║  📊 https://uptime.ynm.hu – Bot uptime rangsor
+// ║  💬 https://forum.ynm.hu  – Hivatalos fórum
+// ║  🗂️ https://git.ynm.hu/markus/YnM-Go – Forráskód
+// ║
+// ║  Az YnM-Go rendszert Márkus építette és irányítja,
+// ║  AI-asszisztens segítségével. Ember áll a rendszer mögött.
+// ║
+// ║  Minden jog fenntartva. A kód Márkus tulajdona;
+// ║  terjesztése vagy módosítása csak a szerző írásos
+// ║  engedélyével engedélyezett.
+// ╚══════════════════════════════════════════════════════════
+
 // api/profile_api.php - Teljes API-alapú Profil kezelés
 
 // VÁLTOZÓK INICIALIZÁLÁSA
@@ -86,13 +108,13 @@ case 'profile_update':
     if (isset($updateData['reply_mode'])) {
         $updateData['reply_mode'] = strtolower(trim($updateData['reply_mode']));
         if (!in_array($updateData['reply_mode'], ['private', 'notice', 'channel'], true)) {
-            jsonResponse(['success' => false, 'error' => 'Invalid reply_mode: use private, notice or channel'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_invalid_reply_mode')], 400);
             break;
         }
     }
 
     if (empty($updateData)) {
-        jsonResponse(['success' => false, 'error' => 'No valid fields to update'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_no_valid_fields')], 400);
         break;
     }
     
@@ -121,7 +143,7 @@ case 'profile_update':
     
     jsonResponse([
         'success' => true,
-        'message' => 'Profile updated successfully'
+        'message' => t('api_profile_updated')
     ]);
     break;
 case 'profile_upload_avatar':
@@ -131,7 +153,7 @@ case 'profile_upload_avatar':
     // Fájl ellenőrzés
     if (!isset($_FILES['avatar']) || $_FILES['avatar']['error'] !== UPLOAD_ERR_OK) {
         error_log("❌ No file or upload error");
-        jsonResponse(['success' => false, 'error' => 'No file uploaded'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_no_file')], 400);
         break;
     }
     
@@ -142,15 +164,15 @@ case 'profile_upload_avatar':
     $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     $maxSize = 5 * 1024 * 1024;
     
-    if (!in_array($file['type'], $allowedTypes)) {
+    if (!in_array(($realType = mime_content_type($file['tmp_name'])), $allowedTypes, true)) {
         error_log("❌ Invalid type: {$file['type']}");
-        jsonResponse(['success' => false, 'error' => 'Invalid file type'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_invalid_file_type')], 400);
         break;
     }
     
     if ($file['size'] > $maxSize) {
         error_log("❌ Too large: {$file['size']}");
-        jsonResponse(['success' => false, 'error' => 'File too large'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_file_too_large')], 400);
         break;
     }
     
@@ -161,8 +183,8 @@ case 'profile_upload_avatar':
     }
     
     // Fájlnév
-    $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-    $filename = 'avatar_' . $currentUser . '_' . time() . '.' . $extension;
+    $extMap = ['image/jpeg'=>'jpg','image/png'=>'png','image/gif'=>'gif','image/webp'=>'webp']; $extension = $extMap[$realType];
+    $filename = 'avatar_' . $currentUser . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
     $targetPath = $uploadDir . $filename;
     
     error_log("📝 Target: {$targetPath}");
@@ -179,7 +201,7 @@ case 'profile_upload_avatar':
     // Feltöltés
     if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
         error_log("❌ Failed to save file");
-        jsonResponse(['success' => false, 'error' => 'Failed to save file'], 500);
+        jsonResponse(['success' => false, 'error' => t('api_save_file_failed')], 500);
         break;
     }
     
@@ -210,7 +232,7 @@ case 'profile_upload_avatar':
             unlink($targetPath);
         }
         
-        jsonResponse(['success' => false, 'error' => 'Bot API not responding'], 500);
+        jsonResponse(['success' => false, 'error' => t('api_bot_not_responding')], 500);
         break;
     }
     
@@ -241,7 +263,7 @@ case 'profile_upload_avatar':
         'success' => true,
         'avatar_url' => $avatarUrl,
         'avatar_type' => 'upload',
-        'message' => 'Avatar uploaded successfully'
+        'message' => t('api_avatar_uploaded')
     ]);
     break;
    // =====================
@@ -257,14 +279,14 @@ case 'profile_update_avatar':
     $avatarType = sanitize($input['avatar_type'] ?? '');
     
     if (empty($avatarType)) {
-        jsonResponse(['success' => false, 'error' => 'Avatar type is required'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_avatar_type_required')], 400);
         break;
     }
     
     // Valid avatar types
     $allowedTypes = ['initials', 'gravatar', 'upload'];
     if (!in_array($avatarType, $allowedTypes)) {
-        jsonResponse(['success' => false, 'error' => 'Invalid avatar type'], 400);
+        jsonResponse(['success' => false, 'error' => t('api_invalid_avatar_type')], 400);
         break;
     }
     
@@ -298,7 +320,7 @@ case 'profile_update_avatar':
     jsonResponse([
         'success' => true,
         'avatar_type' => $avatarType,
-        'message' => 'Avatar type updated successfully'
+        'message' => t('api_avatar_type_updated')
     ]);
     break;         
         // ✅ Jelszó módosítása
@@ -312,12 +334,12 @@ case 'profile_update_avatar':
             $newPassword = $input['new_password'] ?? '';
             
             if (empty($currentPassword) || empty($newPassword)) {
-                jsonResponse(['success' => false, 'error' => 'All password fields are required'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_pw_fields_required')], 400);
                 break;
             }
             
             if (strlen($newPassword) < 8) {
-                jsonResponse(['success' => false, 'error' => 'Password must be at least 8 characters'], 400);
+                jsonResponse(['success' => false, 'error' => t('api_pw_min8')], 400);
                 break;
             }
             
@@ -344,7 +366,7 @@ case 'profile_update_avatar':
             
             jsonResponse([
                 'success' => true,
-                'message' => 'Password changed successfully. Please log in again.'
+                'message' => t('api_pw_changed_relogin')
             ]);
             break;
             
@@ -480,11 +502,11 @@ case 'profile_update_avatar':
             break;
             
         default:
-            jsonResponse(['success' => false, 'error' => 'Unknown profile action'], 400);
+            jsonResponse(['success' => false, 'error' => t('api_unknown_profile')], 400);
     }
     
 } catch (Exception $e) {
     error_log("Profile API error: " . $e->getMessage());
-    jsonResponse(['success' => false, 'error' => 'API error: ' . $e->getMessage()], 500);
+    jsonResponse(['success' => false, 'error' => t('api_error_prefix') . $e->getMessage()], 500);
 }
 ?>
